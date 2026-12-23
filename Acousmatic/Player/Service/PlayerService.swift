@@ -1,0 +1,438 @@
+import AVFoundation
+import CoreGraphics
+import Foundation
+
+protocol PlayerServiceProtocol: Actor {
+    /// Call once, when the app starts.
+    nonisolated func start()
+
+    /// `nil` when no book is open. Starts with the current state.
+    func stateStream() -> AsyncStream<PlayerState?>
+    /// Playback can be started from any screen or the Lock Screen, so its
+    /// failures come out in one place instead of being thrown.
+    func failureStream() -> AsyncStream<PlayerFailure>
+
+    /// Picks up where the book was left, or starts over if it was finished.
+    func play(_ bookId: UUID) async
+    func pause() async
+    /// Moves the place in a book. Works on a book that isn't open too, without
+    /// disturbing the one that is.
+    func seek(_ bookId: UUID, to position: TimeInterval) async
+    func skip(_ bookId: UUID, _ direction: SkipDirection) async
+    func skipChapter(_ bookId: UUID, _ direction: SkipDirection) async
+
+    /// `nil` when it's off. Starts with the current one.
+    func timerStream() -> AsyncStream<SleepTimer?>
+    /// Can be set before anything plays. It waits for that.
+    func setTimer(_ timer: SleepTimer?) async
+}
+
+/// Owns playback: which book is open, where it is, and storing that place so
+/// every book can be picked up again.
+///
+/// Taps, Lock Screen buttons, phone calls and the clock all end up here, and
+/// most of them take a moment. `inOrder` handles them one at a time.
+actor PlayerService: PlayerServiceProtocol {
+    /// The most that is lost if the app is killed while playing.
+    private static let secondsBetweenSaves: TimeInterval = 5
+    private static let coverPixelSize = 800
+
+    private let bookRepository: BookRepositoryProtocol
+    private let settingsRepository: SettingsRepositoryProtocol
+    private let audio = AudioPlayer()
+    private let nowPlaying = NowPlayingCenter()
+
+    private var book: Book?
+    private var cover: CGImage?
+    private var state: PlayerState?
+    private var settings = Settings.default
+    /// Stays true through a phone call, which pauses the audio but not the intent.
+    private var wantsToPlay = false
+    private var savedPosition: TimeInterval = 0
+    private var hasReportedUnsavedPlace = false
+    private var timer: SleepTimer?
+    /// When the timer last counted down. `nil` while nothing plays.
+    private var lastCountdown: ContinuousClock.Instant?
+
+    private var states = Broadcast<PlayerState?>()
+    private var failures = Broadcast<PlayerFailure>()
+    private var timers = Broadcast<SleepTimer?>()
+    private var lastStep: Task<Void, Never>?
+    private var deletionWatcher: Task<Void, Never>?
+
+    init(
+        bookRepository: BookRepositoryProtocol = BookRepository(),
+        settingsRepository: SettingsRepositoryProtocol = SettingsRepository()
+    ) {
+        self.bookRepository = bookRepository
+        self.settingsRepository = settingsRepository
+    }
+
+    nonisolated func start() {
+        Task { await followAudio() }
+        Task { await followRemoteCommands() }
+        Task { await followSettings() }
+    }
+
+    func stateStream() -> AsyncStream<PlayerState?> {
+        let stream = states.stream(buffering: .bufferingNewest(1))
+        states.send(state)
+        return stream
+    }
+
+    func failureStream() -> AsyncStream<PlayerFailure> {
+        failures.stream(buffering: .unbounded)
+    }
+
+    func timerStream() -> AsyncStream<SleepTimer?> {
+        let stream = timers.stream(buffering: .bufferingNewest(1))
+        timers.send(timer)
+        return stream
+    }
+
+    func setTimer(_ timer: SleepTimer?) async {
+        await inOrder { await self.changeTimer(to: timer) }
+    }
+
+    func play(_ bookId: UUID) async {
+        await inOrder { await self.startPlaying(bookId) }
+    }
+
+    func pause() async {
+        await inOrder { await self.stopPlaying() }
+    }
+
+    func seek(_ bookId: UUID, to position: TimeInterval) async {
+        await inOrder { await self.move(bookId) { _, _ in position } }
+    }
+
+    func skip(_ bookId: UUID, _ direction: SkipDirection) async {
+        await inOrder { await self.jump(bookId, direction) }
+    }
+
+    func skipChapter(_ bookId: UUID, _ direction: SkipDirection) async {
+        await inOrder {
+            await self.move(bookId) { book, position in
+                let chapter = direction == .back ? book.chapter(before: position) : book.chapter(after: position)
+                return chapter?.start ?? position
+            }
+        }
+    }
+
+    // MARK: - Things to follow
+
+    private func followAudio() async {
+        for await event in audio.events {
+            await inOrder { await self.handle(event) }
+        }
+    }
+
+    private func followRemoteCommands() async {
+        for await command in nowPlaying.commands {
+            await inOrder { await self.handle(command) }
+        }
+    }
+
+    private func followSettings() async {
+        do {
+            for try await settings in await settingsRepository.settingsStream() {
+                await inOrder { await self.apply(settings) }
+            }
+        } catch {
+            // Keeps the last ones it had. The screens that show them say so.
+        }
+    }
+
+    private func followDeletion(of book: Book) {
+        deletionWatcher?.cancel()
+        deletionWatcher = Task { [weak self, bookRepository] in
+            do {
+                for try await _ in await bookRepository.bookStream(id: book.id) {}
+                guard !Task.isCancelled else { return }
+                await self?.bookWasDeleted(book.id)
+            } catch {
+                // The audio is already open and can carry on. The library says
+                // that the books can't be read.
+            }
+        }
+    }
+
+    private func bookWasDeleted(_ bookId: UUID) async {
+        await inOrder { await self.close(bookId) }
+    }
+
+    // MARK: - Steps
+    // Only ever run through `inOrder`, and never call it: that would wait forever.
+
+    private func startPlaying(_ bookId: UUID) async {
+        do {
+            if book?.id != bookId {
+                try await open(bookId)
+            }
+            guard let book, let state else { return }
+            if book.isEnd(state.position) {
+                await moveOpenBook(to: 0)
+            }
+            try activateAudioSession()
+            wantsToPlay = true
+            await audio.play(speed: settings.playbackSpeed)
+            await refresh()
+            // Even if nothing moved: this is what makes it the last book played.
+            await savePlace()
+        } catch {
+            wantsToPlay = false
+            failures.send(.cannotPlay(title: book?.title))
+        }
+    }
+
+    private func stopPlaying() async {
+        wantsToPlay = false
+        await audio.pause()
+        await refresh()
+    }
+
+    private func open(_ bookId: UUID) async throws {
+        await stopPlaying()
+        await close(book?.id)
+
+        guard let opening = try await bookRepository.fetch(id: bookId) else { return }
+        book = opening
+        do {
+            try await audio.load(bookRepository.audioURL(for: bookId), at: opening.position)
+        } catch {
+            failures.send(.cannotPlay(title: opening.title))
+            await close(bookId)
+            return
+        }
+        // The Lock Screen shows no picture, which doesn't need an error of its own.
+        cover = try? await bookRepository.cover(for: bookId, maxPixelSize: Self.coverPixelSize)
+        savedPosition = opening.position
+        state = PlayerState(bookId: bookId, isPlaying: false, position: opening.position)
+        await stopAtTimerEnd()
+        followDeletion(of: opening)
+    }
+
+    private func close(_ bookId: UUID?) async {
+        guard let bookId, book?.id == bookId else { return }
+        deletionWatcher?.cancel()
+        wantsToPlay = false
+        book = nil
+        cover = nil
+        state = nil
+        await audio.unload()
+        await nowPlaying.clear()
+        states.send(nil)
+    }
+
+    private func jump(_ bookId: UUID, _ direction: SkipDirection) async {
+        let seconds = TimeInterval(settings.skipInterval)
+        await move(bookId) { _, position in direction == .back ? position - seconds : position + seconds }
+    }
+
+    private func move(_ bookId: UUID, to target: @Sendable (Book, TimeInterval) -> TimeInterval) async {
+        if let book, book.id == bookId, let state {
+            await moveOpenBook(to: target(book, state.position))
+            await savePlace()
+            return
+        }
+        var title: String?
+        do {
+            guard let closed = try await bookRepository.fetch(id: bookId) else { return }
+            title = closed.title
+            try await bookRepository.savePosition(target(closed, closed.position), playedAt: nil, for: bookId)
+        } catch {
+            failures.send(.placeNotSaved(title: title))
+        }
+    }
+
+    private func moveOpenBook(to position: TimeInterval) async {
+        guard let book else { return }
+        let target = book.clamp(position)
+        await audio.seek(to: target)
+        state?.position = target
+        await stopAtTimerEnd()
+        states.send(state)
+        await updateNowPlaying()
+    }
+
+    private func handle(_ event: AudioPlayer.Event) async {
+        switch event {
+        case .changed:
+            await refresh()
+        case .reachedEnd:
+            await stopPlaying()
+            if case .chapters = timer { await changeTimer(to: nil) }
+        case .reachedStop:
+            await stopPlaying()
+            await finishChapterTimer()
+        case .outputLost:
+            await stopPlaying()
+        case .failed:
+            await stopPlaying()
+            failures.send(.cannotPlay(title: book?.title))
+        case let .interruptionEnded(shouldResume):
+            guard shouldResume, wantsToPlay, let book else { return }
+            await startPlaying(book.id)
+        }
+    }
+
+    private func handle(_ command: NowPlayingCenter.Command) async {
+        guard let book, let state else { return }
+        switch command {
+        case .play:
+            await startPlaying(book.id)
+        case .pause:
+            await stopPlaying()
+        case .togglePlayback:
+            if state.isPlaying {
+                await stopPlaying()
+            } else {
+                await startPlaying(book.id)
+            }
+        case let .skip(direction):
+            await jump(book.id, direction)
+        case let .seek(elapsed):
+            let start = book.scrubRange(at: state.position).lowerBound
+            await move(book.id) { _, _ in start + elapsed }
+        }
+    }
+
+    private func apply(_ settings: Settings) async {
+        self.settings = settings
+        await audio.setSpeed(settings.playbackSpeed)
+        await nowPlaying.setSkipInterval(settings.skipInterval)
+        await updateNowPlaying()
+    }
+
+    /// Catches up with what the audio is really doing.
+    private func refresh() async {
+        guard let book, let old = state else { return }
+        let progress = await audio.progress
+        guard progress.position.isFinite else { return }
+        let new = PlayerState(
+            bookId: book.id,
+            isPlaying: progress.isPlaying,
+            position: book.clamp(progress.position)
+        )
+        guard new != old else { return }
+        state = new
+        states.send(new)
+
+        // The Lock Screen keeps its own time, so it only needs to hear about jumps.
+        if new.isPlaying != old.isPlaying || book.chapter(at: new.position) != book.chapter(at: old.position) {
+            await updateNowPlaying()
+        }
+        let hasStopped = old.isPlaying && !new.isPlaying
+        if hasStopped || abs(new.position - savedPosition) >= Self.secondsBetweenSaves {
+            await savePlace()
+        }
+        await advanceTimer(from: old, to: new)
+    }
+
+    // MARK: - Timer
+
+    private func changeTimer(to new: SleepTimer?) async {
+        timer = new
+        lastCountdown = state?.isPlaying == true ? .now : nil
+        timers.send(new)
+        await stopAtTimerEnd()
+    }
+
+    /// The audio stops itself at the end of a chapter. `refresh` only looks twice
+    /// a second, which would let the next one start.
+    private func stopAtTimerEnd() async {
+        guard let book, let state, case let .chapters(count) = timer else {
+            await audio.setStop(at: nil)
+            return
+        }
+        await audio.setStop(at: book.end(ofChapters: count, from: state.position))
+    }
+
+    private func advanceTimer(from old: PlayerState, to new: PlayerState) async {
+        switch timer {
+        case nil:
+            return
+        case let .minutes(minutes, left):
+            guard new.isPlaying else {
+                lastCountdown = nil
+                return
+            }
+            let now = ContinuousClock.now
+            let passed = lastCountdown.map { $0.duration(to: now) / .seconds(1) } ?? 0
+            lastCountdown = now
+            guard left > passed else {
+                await changeTimer(to: nil)
+                await stopPlaying()
+                return
+            }
+            timer = .minutes(minutes, left: left - passed)
+            timers.send(timer)
+        case let .chapters(count):
+            // Jumping around doesn't get here with a new chapter, only listening does.
+            guard count > 1, new.isPlaying, let book,
+                  book.chapter(at: new.position) == book.chapter(after: old.position)
+            else { return }
+            timer = .chapters(count - 1)
+            timers.send(timer)
+        }
+    }
+
+    /// Leaves the book at the start of the next chapter, ready for next time.
+    private func finishChapterTimer() async {
+        guard let book, let state, case .chapters = timer else { return }
+        await changeTimer(to: nil)
+        // It stops a moment late. Anywhere else, it was moved in the meantime.
+        guard let next = book.chapter(at: state.position), abs(state.position - next.start) < 1 else { return }
+        await moveOpenBook(to: next.start)
+        await savePlace()
+    }
+
+    private func savePlace() async {
+        guard let book, let state else { return }
+        do {
+            try await bookRepository.savePosition(state.position, playedAt: .now, for: book.id)
+            savedPosition = state.position
+            hasReportedUnsavedPlace = false
+        } catch {
+            // It tries again within seconds. Saying it once is enough.
+            guard !hasReportedUnsavedPlace else { return }
+            hasReportedUnsavedPlace = true
+            failures.send(.placeNotSaved(title: book.title))
+        }
+    }
+
+    private func updateNowPlaying() async {
+        guard let book, let state else { return }
+        let range = book.scrubRange(at: state.position)
+        await nowPlaying.show(NowPlaying(
+            title: book.chapter(at: state.position)?.title ?? book.title,
+            bookTitle: book.title,
+            author: book.author,
+            cover: cover,
+            elapsed: max(state.position - range.lowerBound, 0),
+            duration: range.upperBound - range.lowerBound,
+            speed: settings.playbackSpeed,
+            isPlaying: state.isPlaying
+        ))
+    }
+
+    /// Lets the book play with the screen locked and the ringer off. The Mac
+    /// has no audio sessions.
+    private func activateAudioSession() throws {
+        #if os(iOS)
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio)
+            try session.setActive(true)
+        #endif
+    }
+
+    private func inOrder(_ step: @escaping @Sendable () async -> Void) async {
+        let previous = lastStep
+        let current = Task {
+            await previous?.value
+            await step()
+        }
+        lastStep = current
+        await current.value
+    }
+}

@@ -1,0 +1,78 @@
+import Foundation
+
+enum ImportError: Error {
+    case alreadyInLibrary(title: String)
+    case unreadable
+    case copyProtected
+    case notEnoughSpace
+    case notSaved
+}
+
+protocol ImportServiceProtocol: Actor {
+    /// Copies the file into the library. The original isn't touched.
+    func importBook(from source: URL) async throws(ImportError)
+}
+
+/// Turns an m4b file into a book in the library. The work happens on a
+/// temporary copy, so nothing is left behind when it fails halfway.
+actor ImportService: ImportServiceProtocol {
+    private let repository: BookRepositoryProtocol
+    private let reader = AudiobookReader()
+    private let copyQueue = OperationQueue()
+
+    init(repository: BookRepositoryProtocol = BookRepository()) {
+        self.repository = repository
+    }
+
+    func importBook(from source: URL) async throws(ImportError) {
+        let copy = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).m4b")
+        defer {
+            // Already moved away when the import worked, and the system empties
+            // this folder anyway.
+            try? FileManager.default.removeItem(at: copy)
+        }
+
+        try await copyFile(from: source, to: copy)
+        let file = try await reader.read(copy, named: source.deletingPathExtension().lastPathComponent)
+        do {
+            // Two copies look the same but play separately, so the library says
+            // one is playing while the other one's screen says it isn't.
+            if try await repository.fetchAll().contains(where: file.book.isSameRecording) {
+                throw ImportError.alreadyInLibrary(title: file.book.title)
+            }
+            try await repository.add(file.book, audio: copy, cover: file.cover)
+        } catch let error as ImportError {
+            throw error
+        } catch {
+            throw error.isOutOfSpace ? .notEnoughSpace : .notSaved
+        }
+    }
+
+    /// Goes through the file coordinator, which downloads the file first when
+    /// it is still in iCloud.
+    private func copyFile(from source: URL, to copy: URL) async throws(ImportError) {
+        let hasAccess = source.startAccessingSecurityScopedResource()
+        defer {
+            if hasAccess { source.stopAccessingSecurityScopedResource() }
+        }
+
+        let intent = NSFileAccessIntent.readingIntent(with: source, options: .withoutChanges)
+        let result: Result<Void, Error> = await withCheckedContinuation { continuation in
+            NSFileCoordinator().coordinate(with: [intent], queue: copyQueue) { error in
+                continuation.resume(returning: Result {
+                    if let error { throw error }
+                    try FileManager.default.copyItem(at: intent.url, to: copy)
+                })
+            }
+        }
+        if case let .failure(error) = result {
+            throw error.isOutOfSpace ? .notEnoughSpace : .unreadable
+        }
+    }
+}
+
+private extension Error {
+    var isOutOfSpace: Bool {
+        (self as? CocoaError)?.code == .fileWriteOutOfSpace
+    }
+}
