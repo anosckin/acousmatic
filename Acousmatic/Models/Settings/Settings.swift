@@ -1,12 +1,20 @@
 import Foundation
 
+/// How the library sorts its books. The raw values are what's saved.
+enum BookOrder: String, Sendable {
+    /// Last played or added first.
+    case recent
+    case title
+}
+
 /// Applies to every book.
 struct Settings: Sendable, Equatable {
     var playbackSpeed: Double
     /// Seconds the back and forward buttons jump.
     var skipInterval: Int
+    var bookOrder: BookOrder
 
-    static let `default` = Settings(playbackSpeed: 1, skipInterval: 30)
+    static let `default` = Settings(playbackSpeed: 1, skipInterval: 30, bookOrder: .recent)
     static let speedRange: ClosedRange<Double> = 0.5 ... 3.5
     static let speedStep = 0.05
     /// The ones people pick most, one tap away.

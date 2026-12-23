@@ -23,8 +23,10 @@ extension Book: PersistableModel {
             author: cd.author,
             duration: cd.duration,
             chapters: cd.chapters.map(chapter).sorted { $0.number < $1.number },
+            addedAt: cd.addedAt,
             position: cd.position,
-            lastPlayedAt: cd.lastPlayedAt
+            lastPlayedAt: cd.lastPlayedAt,
+            finishedAt: cd.finishedAt
         )
     }
 
@@ -34,7 +36,9 @@ extension Book: PersistableModel {
         cd.author = book.author
         cd.duration = book.duration
         cd.position = book.position
+        cd.addedAt = book.addedAt
         cd.lastPlayedAt = book.lastPlayedAt
+        cd.finishedAt = book.finishedAt
         applyChapters(book.chapters, to: cd)
     }
 

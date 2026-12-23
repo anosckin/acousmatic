@@ -16,7 +16,7 @@ struct LibraryView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .loaded:
-                if viewModel.books.isEmpty {
+                if viewModel.isEmpty {
                     ContentUnavailableView(
                         "No Audiobooks Yet",
                         systemImage: "books.vertical",
@@ -29,7 +29,7 @@ struct LibraryView: View {
                 ErrorStateView(error: error)
             }
         }
-        .animation(.default, value: viewModel.books.map(\.id))
+        .animation(.default, value: [viewModel.unfinishedBooks, viewModel.finishedBooks].map { $0.map(\.id) })
         .navigationTitle("Library")
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
@@ -72,15 +72,12 @@ struct LibraryView: View {
     private var bookList: some View {
         @Bindable var router = router
 
-        return List(viewModel.books, selection: $router.destination) { book in
-            NavigationLink(value: Router.Destination.book(id: book.id)) {
-                BookRow(book: book)
-            }
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                deleteButton(book)
-            }
-            .contextMenu {
-                deleteButton(book)
+        return List(selection: $router.destination) {
+            ForEach(viewModel.unfinishedBooks, content: row)
+            if !viewModel.finishedBooks.isEmpty {
+                Section("Finished") {
+                    ForEach(viewModel.finishedBooks, content: row)
+                }
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -93,6 +90,35 @@ struct LibraryView: View {
             }
         }
         .animation(.default, value: viewModel.bookToContinue?.id)
+    }
+
+    private func row(_ book: Book) -> some View {
+        NavigationLink(value: Router.Destination.book(id: book.id)) {
+            BookRow(book: book)
+        }
+        .swipeActions(edge: .leading) {
+            finishedButton(book)
+                .tint(.gray)
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            deleteButton(book)
+        }
+        .contextMenu {
+            finishedButton(book)
+            deleteButton(book)
+        }
+    }
+
+    private func finishedButton(_ book: Book) -> some View {
+        Button {
+            viewModel.setFinished(!book.isFinished, book)
+        } label: {
+            if book.isFinished {
+                Label("Mark as Unfinished", systemImage: "arrow.uturn.backward")
+            } else {
+                Label("Mark as Finished", systemImage: "checkmark")
+            }
+        }
     }
 
     private func deleteButton(_ book: Book) -> some View {

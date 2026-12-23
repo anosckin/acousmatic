@@ -21,7 +21,8 @@ struct AudiobookReader: Sendable {
                 title: text([.commonIdentifierTitle, .commonIdentifierAlbumName], in: metadata) ?? name,
                 author: text([.commonIdentifierArtist, .commonIdentifierAuthor], in: metadata),
                 duration: duration.seconds,
-                chapters: chapters(of: asset, at: url, duration: duration.seconds)
+                chapters: chapters(of: asset, at: url, duration: duration.seconds),
+                addedAt: .now
             )
             return try await File(book: book, cover: cover(in: metadata))
         } catch let error as ImportError {

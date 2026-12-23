@@ -14,7 +14,7 @@ final class SettingsViewModel {
     var alertError: UserFacingError?
 
     private static let loadError = UserFacingError(
-        title: "Couldn't Load Your Skip Length",
+        title: "Couldn't Load Your Settings",
         message: "Acousmatic couldn't read what you saved. Close Settings and open it again."
     )
 
@@ -43,6 +43,17 @@ final class SettingsViewModel {
             alertError = UserFacingError(
                 title: "Your Skip Length Wasn't Saved",
                 message: "The buttons still jump as far as before. Try changing it again."
+            )
+        }
+    }
+
+    func setBookOrder(_ order: BookOrder) async {
+        do {
+            try await repository.setBookOrder(order)
+        } catch {
+            alertError = UserFacingError(
+                title: "Your Book Order Wasn't Saved",
+                message: "Your library is still in the order it was. Try changing it again."
             )
         }
     }

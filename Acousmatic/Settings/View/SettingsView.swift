@@ -54,6 +54,18 @@ struct SettingsView: View {
             } footer: {
                 Text("How far the back and forward buttons jump, in every book.")
             }
+            Section {
+                Picker("Book Order", selection: Binding {
+                    settings.bookOrder
+                } set: { order in
+                    Task { await viewModel.setBookOrder(order) }
+                }) {
+                    Text("Recent").tag(BookOrder.recent)
+                    Text("Title").tag(BookOrder.title)
+                }
+            } footer: {
+                Text("Recent puts the book you last played or added at the top.")
+            }
         }
         .formStyle(.grouped)
     }

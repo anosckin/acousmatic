@@ -7,10 +7,14 @@ struct Book: Identifiable, Hashable, Sendable {
     let duration: TimeInterval
     /// In order, and empty when the file has none.
     let chapters: [Chapter]
+    /// Long ago for books from before the app kept this.
+    let addedAt: Date
     /// Where to pick up again.
     var position: TimeInterval = 0
     /// `nil` until the book is first played.
     var lastPlayedAt: Date?
+    /// Only set by marking the book as finished, not by getting to its end.
+    var finishedAt: Date?
 
     enum Field: Sendable {
         case title
@@ -19,7 +23,12 @@ struct Book: Identifiable, Hashable, Sendable {
 
 extension Book {
     var isFinished: Bool {
-        isEnd(position)
+        finishedAt != nil
+    }
+
+    /// The last time it was played or, for a new book, added.
+    var lastUsedAt: Date {
+        max(lastPlayedAt ?? .distantPast, addedAt)
     }
 
     /// The player can stop a moment short of the length the file claims.

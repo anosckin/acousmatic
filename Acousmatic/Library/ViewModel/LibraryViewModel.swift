@@ -11,14 +11,31 @@ final class LibraryViewModel {
     }
 
     private(set) var viewState: ViewState = .idle
-    private(set) var books: [Book] = []
+    /// By title.
+    private var books: [Book] = []
     private(set) var isImporting = false
     var alertError: UserFacingError?
 
-    /// The last book listened to. A finished one has nothing left to continue.
+    var isEmpty: Bool {
+        books.isEmpty
+    }
+
+    var unfinishedBooks: [Book] {
+        inOrder(books.filter { !$0.isFinished })
+    }
+
+    var finishedBooks: [Book] {
+        inOrder(books.filter(\.isFinished))
+    }
+
+    /// The last book listened to, unless there's nothing left of it. Marking it
+    /// as finished takes it away too, until it's played again.
     var bookToContinue: Book? {
         books
-            .filter { $0.lastPlayedAt != nil && !$0.isFinished }
+            .filter { book in
+                guard let playedAt = book.lastPlayedAt, !book.isEnd(book.position) else { return false }
+                return playedAt > book.finishedAt ?? .distantPast || isPlaying(book)
+            }
             .max { ($0.lastPlayedAt ?? .distantPast) < ($1.lastPlayedAt ?? .distantPast) }
     }
 
@@ -28,8 +45,8 @@ final class LibraryViewModel {
     )
 
     private static let settingsError = UserFacingError(
-        title: "Couldn't Load Your Playback Speed",
-        message: "Acousmatic couldn't read it, so it can't tell how much time is left. Close the app and open it again."
+        title: "Couldn't Load Your Settings",
+        message: "Acousmatic couldn't read your playback speed and book order. Close the app and open it again."
     )
 
     private let repository: BookRepositoryProtocol
@@ -119,6 +136,19 @@ final class LibraryViewModel {
         }
     }
 
+    func setFinished(_ isFinished: Bool, _ book: Book) {
+        Task {
+            do {
+                try await repository.setFinished(isFinished, for: book.id)
+            } catch {
+                alertError = UserFacingError(
+                    title: "Couldn't Mark \(book.title) as \(isFinished ? "Finished" : "Unfinished")",
+                    message: "It's still where it was in your library. Try marking it again."
+                )
+            }
+        }
+    }
+
     func delete(_ book: Book) {
         Task {
             do {
@@ -129,6 +159,13 @@ final class LibraryViewModel {
                     message: "It's still in your library. Try deleting it again."
                 )
             }
+        }
+    }
+
+    private func inOrder(_ books: [Book]) -> [Book] {
+        switch settings.bookOrder {
+        case .recent: books.sorted { $0.lastUsedAt > $1.lastUsedAt }
+        case .title: books
         }
     }
 

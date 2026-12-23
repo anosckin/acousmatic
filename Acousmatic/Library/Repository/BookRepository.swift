@@ -8,6 +8,7 @@ protocol BookRepositoryProtocol: Sendable {
     func add(_ book: Book, audio: URL, cover: Data?) async throws
     /// Leave out `playedAt` when the place moved without the book being played.
     func savePosition(_ position: TimeInterval, playedAt: Date?, for id: UUID) async throws
+    func setFinished(_ isFinished: Bool, for id: UUID) async throws
     func delete(id: UUID) async throws
     func booksStream() async -> AsyncThrowingStream<[Book], Error>
     func bookStream(id: UUID) async -> AsyncThrowingStream<Book, Error>
@@ -52,6 +53,10 @@ struct BookRepository: BookRepositoryProtocol {
                 book.lastPlayedAt = playedAt
             }
         }
+    }
+
+    func setFinished(_ isFinished: Bool, for id: UUID) async throws {
+        try await local.update(Book.self, id: id) { $0.finishedAt = isFinished ? .now : nil }
     }
 
     func delete(id: UUID) async throws {
