@@ -194,6 +194,19 @@ struct PlayerData {
         book.chapter(at: position)
     }
 
+    /// Until the timer pauses the book. Minutes are minutes, but chapters go by
+    /// faster at a higher speed.
+    var timerLeft: TimeInterval? {
+        switch timer {
+        case nil: nil
+        case let .minutes(_, left): left
+        case let .chapters(count):
+            settings.listeningTime(
+                for: max((book.end(ofChapters: count, from: position) ?? book.duration) - position, 0)
+            )
+        }
+    }
+
     var scrubRange: ClosedRange<TimeInterval> {
         book.scrubRange(at: position)
     }

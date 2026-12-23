@@ -2,6 +2,8 @@ import SwiftUI
 
 struct TimerButton: View {
     let timer: SleepTimer?
+    /// Until it pauses the book. `nil` when it's off.
+    let left: TimeInterval?
     /// Counts the current one. 0 when the book has no chapters.
     let chaptersLeft: Int
     let onSet: (SleepTimer?) async -> Void
@@ -14,11 +16,16 @@ struct TimerButton: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "timer")
-                if let timer {
-                    Text(left(of: timer))
-                        .fontWeight(.semibold)
-                        .monospacedDigit()
-                        .transition(.opacity)
+                if let left {
+                    ZStack(alignment: .leading) {
+                        // Keeps its width when 10:00 turns into 9:59, so the
+                        // buttons next to it stay put.
+                        Text("00:00").hidden()
+                        Text(text(for: left))
+                    }
+                    .fontWeight(.semibold)
+                    .monospacedDigit()
+                    .transition(.opacity)
                 }
             }
             .foregroundStyle(Color.primary)
@@ -31,19 +38,19 @@ struct TimerButton: View {
         }
     }
 
-    /// Short enough for the toolbar: "14:59", or just "2" for two chapters.
-    private func left(of timer: SleepTimer) -> String {
-        switch timer {
-        case let .minutes(_, left): left.clockText
-        case let .chapters(count): "\(count)"
-        }
+    /// Goes up to "99:59" before it needs hours, or the 60 minute timer would
+    /// get narrower after its first second.
+    private func text(for left: TimeInterval) -> String {
+        left < 6000
+            ? Duration.seconds(left.rounded(.down)).formatted(.time(pattern: .minuteSecond))
+            : left.clockText
     }
 
     private var spokenStatus: String {
-        switch timer {
-        case nil: "Off"
-        case let .minutes(_, left): left.clockText
-        case let .chapters(count): count == 1 ? "1 chapter" : "\(count) chapters"
+        guard let timer, let left else { return "Off" }
+        return switch timer {
+        case .minutes: text(for: left)
+        case let .chapters(count): "\(count == 1 ? "1 chapter" : "\(count) chapters"), \(text(for: left))"
         }
     }
 }

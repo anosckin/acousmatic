@@ -64,6 +64,7 @@ struct PlayerView: View {
                 SpeedButton(speed: data.settings.playbackSpeed, onPick: viewModel.setPlaybackSpeed)
                 TimerButton(
                     timer: data.timer,
+                    left: data.timerLeft,
                     chaptersLeft: data.book.chaptersLeft(at: data.position),
                     onSet: viewModel.setTimer
                 )
