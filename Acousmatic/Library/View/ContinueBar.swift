@@ -22,7 +22,7 @@ struct ContinueBar: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(book.title)
                                 .font(.subheadline.weight(.semibold))
-                            Text(place(at: position, in: range))
+                            place(at: position, in: range)
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
@@ -64,12 +64,19 @@ struct ContinueBar: View {
         .animation(.default, value: isPlaying)
     }
 
-    private func place(at position: TimeInterval, in range: ClosedRange<TimeInterval>) -> String {
+    @ViewBuilder
+    private func place(at position: TimeInterval, in range: ClosedRange<TimeInterval>) -> some View {
         let left = range.upperBound - position
         // Like on the listening screen: only time left in the book follows the speed.
-        guard let chapter = book.chapter(at: position) else {
-            return "\(viewModel.listeningTime(for: left).lengthText) left"
+        if let chapter = book.chapter(at: position) {
+            HStack(spacing: 0) {
+                Text(chapter.title)
+                // Gets its room first, so a long chapter name is cut and not the time.
+                Text(" · \(left.lengthText) left")
+                    .layoutPriority(1)
+            }
+        } else {
+            Text("\(viewModel.listeningTime(for: left).lengthText) left")
         }
-        return "\(chapter.title) · \(left.lengthText) left"
     }
 }
