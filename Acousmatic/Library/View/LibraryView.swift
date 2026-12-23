@@ -58,7 +58,8 @@ struct LibraryView: View {
         }
         .fileImporter(
             isPresented: $isPickingFile,
-            allowedContentTypes: [UTType(filenameExtension: "m4b") ?? .audio],
+            // Movies too, because a downloaded m4b can end up named .m4b.mp4.
+            allowedContentTypes: [UTType(filenameExtension: "m4b") ?? .audio, .mpeg4Movie],
             onCompletion: viewModel.importBook
         )
         .sheet(isPresented: $isShowingSettings) {
