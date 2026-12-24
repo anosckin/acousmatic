@@ -17,13 +17,15 @@ struct AcousmaticApp: App {
 /// Two columns on iPad and Mac. On iPhone the same view folds into a list that
 /// opens a book on top of itself.
 struct RootView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel = RootViewModel()
 
     var body: some View {
         @Bindable var viewModel = viewModel
 
         NavigationSplitView {
-            LibraryView()
+            // With two columns the book's own controls are already on screen.
+            LibraryView(showsContinueBar: horizontalSizeClass == .compact)
                 .navigationSplitViewColumnWidth(min: 280, ideal: 320)
         } detail: {
             switch viewModel.router.destination {

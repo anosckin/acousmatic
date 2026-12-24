@@ -2,6 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct LibraryView: View {
+    let showsContinueBar: Bool
+
     @Environment(Router.self) private var router
     @State private var viewModel = LibraryViewModel()
     @State private var isPickingFile = false
@@ -81,7 +83,7 @@ struct LibraryView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if let book = viewModel.bookToContinue {
+            if showsContinueBar, let book = viewModel.bookToContinue {
                 ContinueBar(book: book, viewModel: viewModel) {
                     router.destination = .book(id: book.id)
                 }
