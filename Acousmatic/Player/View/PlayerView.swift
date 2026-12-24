@@ -98,6 +98,9 @@ struct PlayerView: View {
                 onSkip: viewModel.skip,
                 onSkipChapter: viewModel.skipChapter
             )
+            // Any bigger and five buttons don't fit next to each other on an iPhone.
+            // Held sideways there's no height for them to grow at all.
+            .dynamicTypeSize(...(verticalSizeClass == .compact ? DynamicTypeSize.large : .accessibility1))
         }
         .frame(maxWidth: 480)
     }
@@ -197,6 +200,10 @@ private struct PlaybackControls: View {
     let onSkip: (SkipDirection) -> Void
     let onSkipChapter: (SkipDirection) -> Void
 
+    // Grow with the chapter buttons' font, so the row keeps its proportions.
+    @ScaledMetric(relativeTo: .title2) private var skipSize: CGFloat = 32
+    @ScaledMetric(relativeTo: .title2) private var playSize: CGFloat = 72
+
     var body: some View {
         HStack(spacing: 0) {
             if hasChapters {
@@ -210,7 +217,7 @@ private struct PlaybackControls: View {
 
             Button(action: onToggle) {
                 Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                    .font(.system(size: 72))
+                    .font(.system(size: playSize))
                     .contentTransition(.symbolEffect(.replace))
             }
             .keyboardShortcut(.space, modifiers: [])
@@ -251,12 +258,12 @@ private struct PlaybackControls: View {
     /// The ring looks empty on its own.
     private func skipIcon(ring: String, arrows: String) -> some View {
         Image(systemName: ring)
-            .font(.system(size: 32))
+            .font(.system(size: skipSize))
             .overlay {
                 Image(systemName: arrows)
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: skipSize * 0.31, weight: .bold))
                     // The ring sits a little low, to leave room for its arrowhead.
-                    .offset(y: 1.5)
+                    .offset(y: skipSize * 0.047)
             }
     }
 }
