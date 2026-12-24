@@ -44,7 +44,10 @@ struct CircleSlider: View {
                         .offset(x: travel * fraction(of: mark) + Self.thumbSize / 2 - 1)
                 }
                 Circle()
-                    .fill(.tint)
+                    // Like the buttons, so it stands out from the line it sits on.
+                    .fill(Color.primary)
+                    // On a Mac that color is see-through, and the line would show.
+                    .background(.background, in: .circle)
                     .frame(width: Self.thumbSize, height: Self.thumbSize)
                     .scaleEffect(dragStart == nil ? 1 : 1.2)
                     .offset(x: thumbX)
