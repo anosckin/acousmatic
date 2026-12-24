@@ -75,15 +75,13 @@ private struct TimerPicker: View {
             }
             .font(.headline)
 
-            LazyVGrid(columns: Array(repeating: GridItem(spacing: 8), count: 3), spacing: 8) {
-                ForEach(SleepTimer.quickMinutes, id: \.self) { minutes in
-                    PresetButton(
-                        text: "\(minutes) min",
-                        label: "\(minutes) minutes",
-                        isSelected: minutes == pickedMinutes
-                    ) {
-                        set(.lasting(minutes))
-                    }
+            PresetGrid(values: SleepTimer.quickMinutes, columns: [3, 2]) { minutes in
+                PresetButton(
+                    text: "\(minutes) min",
+                    label: "\(minutes) minutes",
+                    isSelected: minutes == pickedMinutes
+                ) {
+                    set(.lasting(minutes))
                 }
             }
 

@@ -16,8 +16,7 @@ struct PresetButton: View {
         Button(action: action) {
             Text(text)
                 .font(.subheadline.weight(.semibold).monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.center)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: height)
                 .background { shape.fill(.tint).opacity(isSelected ? 0.15 : 0) }

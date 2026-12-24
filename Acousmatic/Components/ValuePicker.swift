@@ -43,11 +43,9 @@ struct ValuePicker: View {
                 stepButton("More", systemImage: "plus", to: shown + step)
             }
 
-            HStack(spacing: 8) {
-                ForEach(presets, id: \.self) { preset in
-                    PresetButton(text: presetText(preset), label: valueText(preset), isSelected: preset == shown) {
-                        Task { await onPick(preset) }
-                    }
+            PresetGrid(values: presets, columns: [presets.count, 3]) { preset in
+                PresetButton(text: presetText(preset), label: valueText(preset), isSelected: preset == shown) {
+                    Task { await onPick(preset) }
                 }
             }
         }
