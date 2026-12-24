@@ -9,6 +9,7 @@ struct TimerButton: View {
     let onSet: (SleepTimer?) async -> Void
 
     @State private var isPicking = false
+    @State private var keepsRoomForHours = false
 
     var body: some View {
         Button {
@@ -18,10 +19,10 @@ struct TimerButton: View {
                 Image(systemName: "timer")
                 if let left {
                     ZStack(alignment: .leading) {
-                        // Keeps its width when 10:00 turns into 9:59, so the
-                        // buttons next to it stay put.
-                        Text("00:00").hidden()
-                        Text(text(for: left))
+                        // Keeps its width when 1:00:00 turns into 59:59, or 10:00
+                        // into 9:59, so the buttons next to it stay put.
+                        Text(keepsRoomForHours ? "0:00:00" : "00:00").hidden()
+                        Text(left.clockText)
                     }
                     .fontWeight(.semibold)
                     .monospacedDigit()
@@ -31,6 +32,12 @@ struct TimerButton: View {
             .foregroundStyle(Color.primary)
             .animation(.default, value: timer == nil)
         }
+        .onChange(of: left, initial: true) { old, new in
+            // Counting down goes a second or so at a time. A bigger drop is a new
+            // timer or a skip, and those can take less room.
+            let isCountingDown = (old ?? 0) - (new ?? 0) < 5
+            keepsRoomForHours = (new ?? 0) >= 3600 || (keepsRoomForHours && isCountingDown)
+        }
         .accessibilityLabel("Timer")
         .accessibilityValue(spokenStatus)
         .sheetOrPopover(isPresented: $isPicking) {
@@ -38,19 +45,11 @@ struct TimerButton: View {
         }
     }
 
-    /// Goes up to "99:59" before it needs hours, or the 60 minute timer would
-    /// get narrower after its first second.
-    private func text(for left: TimeInterval) -> String {
-        left < 6000
-            ? Duration.seconds(left.rounded(.down)).formatted(.time(pattern: .minuteSecond))
-            : left.clockText
-    }
-
     private var spokenStatus: String {
         guard let timer, let left else { return "Off" }
         return switch timer {
-        case .minutes: text(for: left)
-        case let .chapters(count): "\(count == 1 ? "1 chapter" : "\(count) chapters"), \(text(for: left))"
+        case .minutes: left.clockText
+        case let .chapters(count): "\(count == 1 ? "1 chapter" : "\(count) chapters"), \(left.clockText)"
         }
     }
 }
