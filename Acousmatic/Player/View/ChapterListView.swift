@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct ChapterListView: View {
-    @Environment(\.dismiss) private var dismiss
-
     let book: Book
     let current: Chapter?
     let onSelect: (Chapter) -> Void
@@ -40,21 +38,8 @@ struct ChapterListView: View {
         Text(book.title)
             .font(.headline)
             .lineLimit(1)
-            .padding(.horizontal, 44)
+            .padding(.horizontal)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .overlay(alignment: .leading) {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.headline)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close")
-            }
-            .padding(.horizontal, 8)
             .padding(.top, 16)
             .padding(.bottom, 8)
     }
