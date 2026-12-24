@@ -1,4 +1,4 @@
-# Acousmatic
+# <img src="docs/icon.png" alt="" width="40" align="absmiddle" /> Acousmatic
 
 An audiobook player for iPhone, iPad and Mac that only plays files you already have. No account, no store, no streaming.
 
