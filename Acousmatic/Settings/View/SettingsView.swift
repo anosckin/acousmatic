@@ -63,6 +63,11 @@ struct SettingsView: View {
                     Text("Recent").tag(BookOrder.recent)
                     Text("Title").tag(BookOrder.title)
                 }
+                #if os(iOS)
+                    .labeledContentStyle(ValueRowStyle())
+                    // The menu button brings its own space, which makes the row too tall.
+                    .padding(.vertical, -6)
+                #endif
             } footer: {
                 Text("Recent puts the book you last played or added at the top.")
             }

@@ -20,12 +20,11 @@ struct ValuePicker: View {
         let shown = draft ?? value
 
         VStack(spacing: 20) {
-            HStack {
-                Text(title)
-                Spacer()
+            LabeledContent(title) {
                 Text(valueText(shown))
                     .monospacedDigit()
             }
+            .labeledContentStyle(ValueRowStyle())
             .font(.headline)
 
             HStack(spacing: 12) {
