@@ -7,14 +7,14 @@
 	objects = {
 
 /* Begin PBXContainerItemProxy section */
-		C6330AFD5AEA0FF4C4B939F7 /* PBXContainerItemProxy */ = {
+		63F1A2E3FD3C46EAFA59BD20 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 6999EED959AFA4A0466EE995 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 617043BFEB702EE982E0B951;
 			remoteInfo = Acousmatic;
 		};
-		63F1A2E3FD3C46EAFA59BD20 /* PBXContainerItemProxy */ = {
+		C6330AFD5AEA0FF4C4B939F7 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 6999EED959AFA4A0466EE995 /* Project object */;
 			proxyType = 1;
@@ -25,8 +25,8 @@
 
 /* Begin PBXFileReference section */
 		14F45A3C4A20BE8554B6C8DF /* Acousmatic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Acousmatic.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		FC68219A8617D336A6626D47 /* AcousmaticTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AcousmaticTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		759E93750AB941E15EC48096 /* AcousmaticUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AcousmaticUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FC68219A8617D336A6626D47 /* AcousmaticTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AcousmaticTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -48,20 +48,20 @@
 			path = Acousmatic;
 			sourceTree = "<group>";
 		};
-		D2C3494B41238E18ECAB2604 /* AcousmaticTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = AcousmaticTests;
-			sourceTree = "<group>";
-		};
 		613B376D38BA6D84C36662B6 /* AcousmaticUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = AcousmaticUITests;
 			sourceTree = "<group>";
 		};
+		D2C3494B41238E18ECAB2604 /* AcousmaticTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AcousmaticTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		607BD2E78B8CD965C7FC0038 /* Frameworks */ = {
+		1BA5AFEB40AD30ABFDFA87A1 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -75,7 +75,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		1BA5AFEB40AD30ABFDFA87A1 /* Frameworks */ = {
+		607BD2E78B8CD965C7FC0038 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -108,28 +108,6 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		617043BFEB702EE982E0B951 /* Acousmatic */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = B0D860F0092429B57E9D0699 /* Build configuration list for PBXNativeTarget "Acousmatic" */;
-			buildPhases = (
-				3EB31596996E8118FB0F1E42 /* Sources */,
-				607BD2E78B8CD965C7FC0038 /* Frameworks */,
-				4B3EFC2077D711CA56FBFBA9 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				2303011763387327E08A96FD /* Acousmatic */,
-			);
-			name = Acousmatic;
-			packageProductDependencies = (
-			);
-			productName = Acousmatic;
-			productReference = 14F45A3C4A20BE8554B6C8DF /* Acousmatic.app */;
-			productType = "com.apple.product-type.application";
-		};
 		5E10BCD588548A0E9802098D /* AcousmaticTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 31FBE9D4C261A8CD9671C049 /* Build configuration list for PBXNativeTarget "AcousmaticTests" */;
@@ -152,6 +130,28 @@
 			productName = AcousmaticTests;
 			productReference = FC68219A8617D336A6626D47 /* AcousmaticTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		617043BFEB702EE982E0B951 /* Acousmatic */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0D860F0092429B57E9D0699 /* Build configuration list for PBXNativeTarget "Acousmatic" */;
+			buildPhases = (
+				3EB31596996E8118FB0F1E42 /* Sources */,
+				607BD2E78B8CD965C7FC0038 /* Frameworks */,
+				4B3EFC2077D711CA56FBFBA9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				2303011763387327E08A96FD /* Acousmatic */,
+			);
+			name = Acousmatic;
+			packageProductDependencies = (
+			);
+			productName = Acousmatic;
+			productReference = 14F45A3C4A20BE8554B6C8DF /* Acousmatic.app */;
+			productType = "com.apple.product-type.application";
 		};
 		E5BFAF14DB419BC99B5577B2 /* AcousmaticUITests */ = {
 			isa = PBXNativeTarget;
@@ -186,12 +186,12 @@
 				LastSwiftUpdateCheck = 2620;
 				LastUpgradeCheck = 2620;
 				TargetAttributes = {
-					617043BFEB702EE982E0B951 = {
-						CreatedOnToolsVersion = 26.2;
-					};
 					5E10BCD588548A0E9802098D = {
 						CreatedOnToolsVersion = 26.2;
 						TestTargetID = 617043BFEB702EE982E0B951;
+					};
+					617043BFEB702EE982E0B951 = {
+						CreatedOnToolsVersion = 26.2;
 					};
 					E5BFAF14DB419BC99B5577B2 = {
 						CreatedOnToolsVersion = 26.2;
@@ -228,14 +228,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A142CA6308CF8CF39C08B037 /* Resources */ = {
+		7CC0FEB5A2E9B9F736EA9EBA /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		7CC0FEB5A2E9B9F736EA9EBA /* Resources */ = {
+		A142CA6308CF8CF39C08B037 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -269,15 +269,15 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		FFD0CACAC4FFE4FCC0EF612B /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 617043BFEB702EE982E0B951 /* Acousmatic */;
-			targetProxy = C6330AFD5AEA0FF4C4B939F7 /* PBXContainerItemProxy */;
-		};
 		1D42A39E7454FC181B3F36C0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 617043BFEB702EE982E0B951 /* Acousmatic */;
 			targetProxy = 63F1A2E3FD3C46EAFA59BD20 /* PBXContainerItemProxy */;
+		};
+		FFD0CACAC4FFE4FCC0EF612B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 617043BFEB702EE982E0B951 /* Acousmatic */;
+			targetProxy = C6330AFD5AEA0FF4C4B939F7 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -289,7 +289,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = RG4956TMAM;
+				DEVELOPMENT_TEAM = 3LS84Z95V8;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO;
@@ -322,6 +322,26 @@
 			};
 			name = Debug;
 		};
+		4D2A67741C02D2AF5051195E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RG4956TMAM;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nikasalia.AcousmaticUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Acousmatic;
+			};
+			name = Release;
+		};
 		5B90D7CFB063A8F346885259 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -329,7 +349,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = RG4956TMAM;
+				DEVELOPMENT_TEAM = 3LS84Z95V8;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO;
@@ -359,6 +379,65 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		74265A0611051ED938F0E347 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = RG4956TMAM;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
@@ -428,64 +507,25 @@
 			};
 			name = Debug;
 		};
-		74265A0611051ED938F0E347 /* Release */ = {
+		CC46617A105C2A9E6EA2B65C /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = RG4956TMAM;
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				MTL_FAST_MATH = YES;
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
-				SWIFT_COMPILATION_MODE = wholemodule;
-				VALIDATE_PRODUCT = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nikasalia.AcousmaticUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Acousmatic;
 			};
-			name = Release;
+			name = Debug;
 		};
 		E8DA9A2F5E325FEF56CA5A24 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -529,54 +569,14 @@
 			};
 			name = Release;
 		};
-		CC46617A105C2A9E6EA2B65C /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = RG4956TMAM;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.nikasalia.AcousmaticUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Acousmatic;
-			};
-			name = Debug;
-		};
-		4D2A67741C02D2AF5051195E /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = RG4956TMAM;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.nikasalia.AcousmaticUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Acousmatic;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		D6ECEBCB17375C3A86FEE98C /* Build configuration list for PBXProject "Acousmatic" */ = {
+		31FBE9D4C261A8CD9671C049 /* Build configuration list for PBXNativeTarget "AcousmaticTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				AF616EC4E3DAF8DEB5526518 /* Debug */,
-				74265A0611051ED938F0E347 /* Release */,
+				E8DA9A2F5E325FEF56CA5A24 /* Debug */,
+				F6A1BEFCF0B71A5B97586C03 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -590,11 +590,11 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		31FBE9D4C261A8CD9671C049 /* Build configuration list for PBXNativeTarget "AcousmaticTests" */ = {
+		D6ECEBCB17375C3A86FEE98C /* Build configuration list for PBXProject "Acousmatic" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				E8DA9A2F5E325FEF56CA5A24 /* Debug */,
-				F6A1BEFCF0B71A5B97586C03 /* Release */,
+				AF616EC4E3DAF8DEB5526518 /* Debug */,
+				74265A0611051ED938F0E347 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
