@@ -45,3 +45,25 @@ extension SettingsRepository {
         settingsStream: { fail("settingsStream"); return AsyncThrowingStream { $0.finish(throwing: Failure()) } }
     )
 }
+
+extension ImportService {
+    static let unused = Self { _ async throws(ImportError) in
+        fail("importBook")
+        throw .notSaved
+    }
+}
+
+extension PlayerService {
+    static let unused = Self(
+        start: { fail("start") },
+        stateStream: { fail("stateStream"); return AsyncStream { $0.finish() } },
+        failureStream: { fail("failureStream"); return AsyncStream { $0.finish() } },
+        play: { _ in fail("play") },
+        pause: { fail("pause") },
+        seek: { _, _ in fail("seek") },
+        skip: { _, _ in fail("skip") },
+        skipChapter: { _, _ in fail("skipChapter") },
+        timerStream: { fail("timerStream"); return AsyncStream { $0.finish() } },
+        setTimer: { _ in fail("setTimer") }
+    )
+}
