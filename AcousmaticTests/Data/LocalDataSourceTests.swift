@@ -198,14 +198,12 @@ struct LocalDataSourceTests {
         }
         await #expect(throws: (any Error).self) { try await damaged.fetchOne(Book.self, id: dracula.id) }
         await #expect(throws: (any Error).self) { try await damaged.getSingleton(Settings.self) }
-        await #expect(throws: (any Error).self) {
-            for try await _ in damaged.observeAll(Book.self, sortedBy: .title, ascending: true) {}
-        }
-        await #expect(throws: (any Error).self) {
-            for try await _ in damaged.observe(Book.self, id: dracula.id) {}
-        }
-        await #expect(throws: (any Error).self) {
-            for try await _ in damaged.observeSingleton(Settings.self) {}
-        }
+        // Only the first value: after an empty list, nothing more would come.
+        var all = damaged.observeAll(Book.self, sortedBy: .title, ascending: true).makeAsyncIterator()
+        await #expect(throws: (any Error).self) { try await all.next() }
+        var one = damaged.observe(Book.self, id: dracula.id).makeAsyncIterator()
+        await #expect(throws: (any Error).self) { try await one.next() }
+        var settings = damaged.observeSingleton(Settings.self).makeAsyncIterator()
+        await #expect(throws: (any Error).self) { try await settings.next() }
     }
 }
