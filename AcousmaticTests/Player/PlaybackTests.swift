@@ -265,6 +265,16 @@ struct PlaybackTests {
         #expect(player.audio.file == TestPlayer.url(of: emma.id))
     }
 
+    @Test func playsOnWhenTheLibraryCannotBeFollowed() async throws {
+        let player = try await TestPlayer(dracula) { books in
+            books.bookStream = { _ in AsyncThrowingStream { $0.finish(throwing: Failure()) } }
+        }
+        await player.service.play(dracula.id)
+        await player.listen(for: 10)
+        #expect(await player.state == PlayerState(bookId: dracula.id, isPlaying: true, position: 130))
+        #expect(await player.takeFailures().isEmpty)
+    }
+
     // MARK: - In order
 
     @Test func pausingWhileABookOpensLeavesItPaused() async throws {
