@@ -411,7 +411,8 @@ private actor LivePlayerService {
             timers.send(timer)
         case let .chapters(count):
             // Jumping around doesn't get here with a new chapter, only listening does.
-            guard count > 1, new.isPlaying, let book,
+            // By now it can be paused, if that was right after the chapter started.
+            guard count > 1, old.isPlaying, let book,
                   book.chapter(at: new.position) == book.chapter(after: old.position)
             else { return }
             timer = .chapters(count - 1)
