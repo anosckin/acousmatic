@@ -106,59 +106,58 @@ final class LibraryViewModel {
         settings.listeningTime(for: length)
     }
 
-    func togglePlayback(of book: Book) {
-        let isPlaying = isPlaying(book)
-        Task {
-            if isPlaying {
-                await player.pause()
-            } else {
-                await player.play(book.id)
-            }
+    /// Told what the book was doing at the tap, because that can change before
+    /// this runs.
+    func togglePlayback(of book: Book, wasPlaying: Bool) async {
+        if wasPlaying {
+            await player.pause()
+        } else {
+            await player.play(book.id)
         }
     }
 
-    func importBook(_ selection: Result<URL, Error>) {
+    /// Call this as soon as the picker is done, and then `importBook`. The busy
+    /// state and the error can't wait for a task to start. `nil` without a file.
+    func startImport(_ selection: Result<URL, Error>) -> URL? {
         guard case let .success(url) = selection else {
             alertError = UserFacingError(
                 title: "Couldn't Open That File",
                 message: "Files didn't hand it over. Try picking it again."
             )
-            return
+            return nil
         }
         isImporting = true
-        Task {
-            do throws(ImportError) {
-                try await importer.importBook(url)
-            } catch {
-                alertError = Self.message(for: error, fileName: url.lastPathComponent)
-            }
-            isImporting = false
+        return url
+    }
+
+    func importBook(_ url: URL) async {
+        do throws(ImportError) {
+            try await importer.importBook(url)
+        } catch {
+            alertError = Self.message(for: error, fileName: url.lastPathComponent)
+        }
+        isImporting = false
+    }
+
+    func setFinished(_ isFinished: Bool, _ book: Book) async {
+        do {
+            try await repository.setFinished(isFinished, book.id)
+        } catch {
+            alertError = UserFacingError(
+                title: "Couldn't Mark \(book.title) as \(isFinished ? "Finished" : "Unfinished")",
+                message: "It's still where it was in your library. Try marking it again."
+            )
         }
     }
 
-    func setFinished(_ isFinished: Bool, _ book: Book) {
-        Task {
-            do {
-                try await repository.setFinished(isFinished, book.id)
-            } catch {
-                alertError = UserFacingError(
-                    title: "Couldn't Mark \(book.title) as \(isFinished ? "Finished" : "Unfinished")",
-                    message: "It's still where it was in your library. Try marking it again."
-                )
-            }
-        }
-    }
-
-    func delete(_ book: Book) {
-        Task {
-            do {
-                try await repository.delete(book.id)
-            } catch {
-                alertError = UserFacingError(
-                    title: "Couldn't Delete \(book.title)",
-                    message: "It's still in your library. Try deleting it again."
-                )
-            }
+    func delete(_ book: Book) async {
+        do {
+            try await repository.delete(book.id)
+        } catch {
+            alertError = UserFacingError(
+                title: "Couldn't Delete \(book.title)",
+                message: "It's still in your library. Try deleting it again."
+            )
         }
     }
 

@@ -62,7 +62,7 @@ struct LibraryView: View {
             isPresented: $isPickingFile,
             // Movies too, because a downloaded m4b can end up named .m4b.mp4.
             allowedContentTypes: [UTType(filenameExtension: "m4b") ?? .audio, .mpeg4Movie],
-            onCompletion: viewModel.importBook
+            onCompletion: importBook
         )
         .sheet(isPresented: $isShowingSettings) {
             SettingsView()
@@ -113,7 +113,7 @@ struct LibraryView: View {
 
     private func finishedButton(_ book: Book) -> some View {
         Button {
-            viewModel.setFinished(!book.isFinished, book)
+            Task { await viewModel.setFinished(!book.isFinished, book) }
         } label: {
             if book.isFinished {
                 Label("Mark as Unfinished", systemImage: "arrow.uturn.backward")
@@ -125,10 +125,15 @@ struct LibraryView: View {
 
     private func deleteButton(_ book: Book) -> some View {
         Button(role: .destructive) {
-            viewModel.delete(book)
+            Task { await viewModel.delete(book) }
         } label: {
             Label("Delete", systemImage: "trash")
         }
+    }
+
+    private func importBook(_ selection: Result<URL, Error>) {
+        guard let url = viewModel.startImport(selection) else { return }
+        Task { await viewModel.importBook(url) }
     }
 }
 

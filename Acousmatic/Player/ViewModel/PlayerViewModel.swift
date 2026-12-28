@@ -73,28 +73,27 @@ final class PlayerViewModel {
         startWatchingTimer()
     }
 
-    func togglePlayback() {
-        guard case let .loaded(data) = viewState else { return }
-        Task {
-            if data.isPlaying {
-                await player.pause()
-            } else {
-                await player.play(bookId)
-            }
+    /// Told what the book was doing at the tap, because that can change before
+    /// this runs.
+    func togglePlayback(wasPlaying: Bool) async {
+        if wasPlaying {
+            await player.pause()
+        } else {
+            await player.play(bookId)
         }
     }
 
     /// Only moves. Playing or paused, it stays that way.
-    func move(to chapter: Chapter) {
-        Task { await seek(to: chapter.start) }
+    func move(to chapter: Chapter) async {
+        await seek(to: chapter.start)
     }
 
-    func skip(_ direction: SkipDirection) {
-        Task { await player.skip(bookId, direction) }
+    func skip(_ direction: SkipDirection) async {
+        await player.skip(bookId, direction)
     }
 
-    func skipChapter(_ direction: SkipDirection) {
-        Task { await player.skipChapter(bookId, direction) }
+    func skipChapter(_ direction: SkipDirection) async {
+        await player.skipChapter(bookId, direction)
     }
 
     func seek(to position: TimeInterval) async {

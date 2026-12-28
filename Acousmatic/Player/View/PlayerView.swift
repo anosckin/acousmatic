@@ -94,7 +94,7 @@ struct PlayerView: View {
                 skipInterval: data.settings.skipInterval,
                 hasChapters: !data.book.chapters.isEmpty,
                 hasNextChapter: data.book.chapter(after: data.position) != nil,
-                onToggle: viewModel.togglePlayback,
+                onToggle: togglePlayback,
                 onSkip: viewModel.skip,
                 onSkipChapter: viewModel.skipChapter
             )
@@ -103,6 +103,12 @@ struct PlayerView: View {
             .dynamicTypeSize(...(verticalSizeClass == .compact ? DynamicTypeSize.large : .accessibility1))
         }
         .frame(maxWidth: 480)
+    }
+
+    private func togglePlayback() {
+        // Not inside the task, because it can change before that starts.
+        guard case let .loaded(data) = viewModel.viewState else { return }
+        Task { await viewModel.togglePlayback(wasPlaying: data.isPlaying) }
     }
 
     private func titles(_ book: Book) -> some View {
@@ -197,8 +203,8 @@ private struct PlaybackControls: View {
     let hasChapters: Bool
     let hasNextChapter: Bool
     let onToggle: () -> Void
-    let onSkip: (SkipDirection) -> Void
-    let onSkipChapter: (SkipDirection) -> Void
+    let onSkip: (SkipDirection) async -> Void
+    let onSkipChapter: (SkipDirection) async -> Void
 
     // Grow with the chapter buttons' font, so the row keeps its proportions.
     @ScaledMetric(relativeTo: .title2) private var skipSize: CGFloat = 32
@@ -207,11 +213,11 @@ private struct PlaybackControls: View {
     var body: some View {
         HStack(spacing: 0) {
             if hasChapters {
-                button("Previous Chapter") { onSkipChapter(.back) } icon: {
+                button("Previous Chapter") { await onSkipChapter(.back) } icon: {
                     Image(systemName: "backward.end.fill").font(.title2)
                 }
             }
-            button("Back \(skipInterval) Seconds") { onSkip(.back) } icon: {
+            button("Back \(skipInterval) Seconds") { await onSkip(.back) } icon: {
                 skipIcon(ring: "gobackward", arrows: "chevron.left.2")
             }
 
@@ -223,11 +229,11 @@ private struct PlaybackControls: View {
             .keyboardShortcut(.space, modifiers: [])
             .accessibilityLabel(isPlaying ? "Pause" : "Play")
 
-            button("Forward \(skipInterval) Seconds") { onSkip(.forward) } icon: {
+            button("Forward \(skipInterval) Seconds") { await onSkip(.forward) } icon: {
                 skipIcon(ring: "goforward", arrows: "chevron.right.2")
             }
             if hasChapters {
-                button("Next Chapter") { onSkipChapter(.forward) } icon: {
+                button("Next Chapter") { await onSkipChapter(.forward) } icon: {
                     Image(systemName: "forward.end.fill").font(.title2)
                 }
                 .disabled(!hasNextChapter)
@@ -244,10 +250,12 @@ private struct PlaybackControls: View {
 
     private func button(
         _ label: String,
-        action: @escaping () -> Void,
+        action: @escaping () async -> Void,
         @ViewBuilder icon: () -> some View
     ) -> some View {
-        Button(action: action) {
+        Button {
+            Task { await action() }
+        } label: {
             icon()
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(.rect)

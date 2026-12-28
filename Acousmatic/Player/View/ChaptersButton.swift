@@ -4,7 +4,7 @@ import SwiftUI
 struct ChaptersButton<Label: View>: View {
     let book: Book
     let current: Chapter?
-    let onPick: (Chapter) -> Void
+    let onPick: (Chapter) async -> Void
     @ViewBuilder let label: Label
 
     @State private var isPicking = false
@@ -18,7 +18,7 @@ struct ChaptersButton<Label: View>: View {
         .sheetOrPopover(isPresented: $isPicking) {
             ChapterListView(book: book, current: current) { chapter in
                 isPicking = false
-                onPick(chapter)
+                Task { await onPick(chapter) }
             }
         }
     }

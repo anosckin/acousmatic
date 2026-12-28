@@ -34,7 +34,9 @@ struct ContinueBar: View {
                 .buttonStyle(.plain)
 
                 Button {
-                    viewModel.togglePlayback(of: book)
+                    // Not inside the task, because it can change before that starts.
+                    let wasPlaying = viewModel.isPlaying(book)
+                    Task { await viewModel.togglePlayback(of: book, wasPlaying: wasPlaying) }
                 } label: {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                         .font(.title2)
