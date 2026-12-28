@@ -14,8 +14,10 @@ struct BookFileDataSource: Sendable {
 }
 
 extension BookFileDataSource {
-    static func live() -> Self {
-        let files = LiveBookFileDataSource()
+    static func live(
+        root: URL = .applicationSupportDirectory.appending(path: "Books", directoryHint: .isDirectory)
+    ) -> Self {
+        let files = LiveBookFileDataSource(root: root)
         return Self(
             audioURL: { id in files.audioURL(for: id) },
             cover: { id, maxPixelSize in try await files.cover(for: id, maxPixelSize: maxPixelSize) },
@@ -26,7 +28,11 @@ extension BookFileDataSource {
 }
 
 private actor LiveBookFileDataSource {
-    private let root = URL.applicationSupportDirectory.appending(path: "Books", directoryHint: .isDirectory)
+    private let root: URL
+
+    init(root: URL) {
+        self.root = root
+    }
 
     nonisolated func audioURL(for id: UUID) -> URL {
         folder(for: id).appending(path: "audio.m4b")
