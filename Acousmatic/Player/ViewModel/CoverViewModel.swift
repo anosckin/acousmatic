@@ -10,9 +10,9 @@ final class CoverViewModel {
 
     private let bookId: UUID
     private let maxPixelSize: Int
-    private let repository: BookRepositoryProtocol
+    private let repository: BookRepository
 
-    init(bookId: UUID, maxPixelSize: Int, repository: BookRepositoryProtocol = BookRepository()) {
+    init(bookId: UUID, maxPixelSize: Int, repository: BookRepository = .live()) {
         self.bookId = bookId
         self.maxPixelSize = maxPixelSize
         self.repository = repository
@@ -22,6 +22,6 @@ final class CoverViewModel {
         guard image == nil else { return }
         // Quiet on purpose: the book still plays, and the placeholder already
         // shows that there is no picture.
-        image = try? await repository.cover(for: bookId, maxPixelSize: maxPixelSize)
+        image = try? await repository.cover(bookId, maxPixelSize)
     }
 }

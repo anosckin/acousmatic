@@ -18,10 +18,10 @@ final class SettingsViewModel {
         message: "Acousmatic couldn't read what you saved. Close Settings and open it again."
     )
 
-    private let repository: SettingsRepositoryProtocol
+    private let repository: SettingsRepository
     private var watcherTask: Task<Void, Never>?
 
-    init(repository: SettingsRepositoryProtocol = SettingsRepository()) {
+    init(repository: SettingsRepository = .live()) {
         self.repository = repository
     }
 

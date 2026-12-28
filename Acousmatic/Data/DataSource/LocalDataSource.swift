@@ -1,31 +1,7 @@
 import CoreData
 import Foundation
 
-protocol LocalDataSourceProtocol: Actor {
-    // Generic persistence (collections).
-    // Reads throw when the store can't be read, so `nil` and `[]` only ever
-    // mean "not there", never "we couldn't look".
-    func fetchOne<T: PersistableModel>(_: T.Type, id: UUID) async throws -> T?
-    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy field: T.Field, ascending: Bool) async throws -> [T]
-    func upsert(_ value: some PersistableModel) async throws
-    /// Reads, changes and stores the row in one step, so two changes at once
-    /// can't undo each other. A row that is gone stays gone.
-    func update<T: PersistableModel>(_: T.Type, id: UUID, change: @escaping @Sendable (inout T) -> Void) async throws
-    func delete(_: (some PersistableModel).Type, id: UUID) async throws
-
-    // Generic observation (FRC-backed).
-    // `observe` finishes when the row is deleted and throws when it can't be read.
-    func observeAll<T: PersistableModel>(_: T.Type, sortedBy field: T.Field, ascending: Bool) -> AsyncThrowingStream<[T], Error>
-    func observe<T: PersistableModel>(_: T.Type, id: UUID) -> AsyncThrowingStream<T, Error>
-
-    // Generic singleton API (one row, fixed UUID).
-    // A missing row reads as `T.defaultValue`.
-    func getSingleton<T: PersistableSingleton>(_: T.Type) async throws -> T
-    func updateSingleton<T: PersistableSingleton>(_: T.Type, change: @escaping @Sendable (inout T) -> Void) async throws
-    func observeSingleton<T: PersistableSingleton>(_: T.Type) -> AsyncThrowingStream<T, Error>
-}
-
-actor LocalDataSource: LocalDataSourceProtocol {
+actor LocalDataSource {
     /// Accessed only via context.perform; the queue makes access safe.
     private let context: NSManagedObjectContext
 
@@ -34,6 +10,8 @@ actor LocalDataSource: LocalDataSourceProtocol {
     }
 
     // MARK: - Generic persistence helpers
+    // Reads throw when the store can't be read, so `nil` and `[]` only ever
+    // mean "not there", never "we couldn't look".
 
     func fetchOne<T: PersistableModel>(_: T.Type, id: UUID) async throws -> T? {
         try await context.perform { [context] in
@@ -56,6 +34,8 @@ actor LocalDataSource: LocalDataSourceProtocol {
         }
     }
 
+    /// Reads, changes and stores the row in one step, so two changes at once
+    /// can't undo each other. A row that is gone stays gone.
     func update<T: PersistableModel>(
         _: T.Type,
         id: UUID,
@@ -123,6 +103,7 @@ actor LocalDataSource: LocalDataSourceProtocol {
         }
     }
 
+    /// Finishes when the row is deleted and throws when it can't be read.
     nonisolated func observe<T: PersistableModel>(_: T.Type, id: UUID) -> AsyncThrowingStream<T, Error> {
         AsyncThrowingStream { continuation in
             let observer = FRCObserver<T.CDEntity>(
@@ -145,6 +126,7 @@ actor LocalDataSource: LocalDataSourceProtocol {
     }
 
     // MARK: - Generic singleton API
+    // One row, fixed UUID. A missing row reads as `T.defaultValue`.
 
     func getSingleton<T: PersistableSingleton>(_: T.Type) async throws -> T {
         try await context.perform { [context] in

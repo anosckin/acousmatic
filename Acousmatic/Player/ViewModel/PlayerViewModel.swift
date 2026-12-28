@@ -24,9 +24,9 @@ final class PlayerViewModel {
     )
 
     private let bookId: UUID
-    private let bookRepository: BookRepositoryProtocol
-    private let settingsRepository: SettingsRepositoryProtocol
-    private let player: PlayerServiceProtocol
+    private let bookRepository: BookRepository
+    private let settingsRepository: SettingsRepository
+    private let player: PlayerService
 
     private var bookWatcher: Task<Void, Never>?
     private var settingsWatcher: Task<Void, Never>?
@@ -35,9 +35,9 @@ final class PlayerViewModel {
 
     init(
         bookId: UUID,
-        bookRepository: BookRepositoryProtocol = BookRepository(),
-        settingsRepository: SettingsRepositoryProtocol = SettingsRepository(),
-        player: PlayerServiceProtocol = DependencyContainer.shared.player
+        bookRepository: BookRepository = .live(),
+        settingsRepository: SettingsRepository = .live(),
+        player: PlayerService = DependencyContainer.shared.player
     ) {
         self.bookId = bookId
         self.bookRepository = bookRepository
@@ -51,7 +51,7 @@ final class PlayerViewModel {
 
         let book: Book
         do {
-            guard let found = try await bookRepository.fetch(id: bookId) else {
+            guard let found = try await bookRepository.fetch(bookId) else {
                 viewState = .notFound
                 return
             }
@@ -98,7 +98,7 @@ final class PlayerViewModel {
     }
 
     func seek(to position: TimeInterval) async {
-        await player.seek(bookId, to: position)
+        await player.seek(bookId, position)
     }
 
     func setTimer(_ timer: SleepTimer?) async {
@@ -120,7 +120,7 @@ final class PlayerViewModel {
         bookWatcher?.cancel()
         bookWatcher = Task { [weak self, bookRepository, bookId] in
             do {
-                for try await book in await bookRepository.bookStream(id: bookId) {
+                for try await book in await bookRepository.bookStream(bookId) {
                     self?.update { $0.book = book }
                 }
                 self?.viewState = .notFound

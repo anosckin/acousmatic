@@ -2,18 +2,30 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-protocol BookFileDataSourceProtocol: Actor {
-    nonisolated func audioURL(for id: UUID) -> URL
-    /// `nil` when the book came without a cover.
-    func cover(for id: UUID, maxPixelSize: Int) throws -> CGImage?
-    /// Takes over the audio file: it is moved, not copied.
-    func add(audio: URL, cover: Data?, for id: UUID) throws
-    func delete(id: UUID) throws
-}
-
 /// The audio and cover of each book, in a folder named after its id. They are
 /// files because a book can be hundreds of megabytes. The database holds the rest.
-actor BookFileDataSource: BookFileDataSourceProtocol {
+struct BookFileDataSource: Sendable {
+    var audioURL: @Sendable (_ id: UUID) -> URL
+    /// `nil` when the book came without a cover.
+    var cover: @Sendable (_ id: UUID, _ maxPixelSize: Int) async throws -> CGImage?
+    /// Takes over the audio file: it is moved, not copied.
+    var add: @Sendable (_ audio: URL, _ cover: Data?, _ id: UUID) async throws -> Void
+    var delete: @Sendable (_ id: UUID) async throws -> Void
+}
+
+extension BookFileDataSource {
+    static func live() -> Self {
+        let files = LiveBookFileDataSource()
+        return Self(
+            audioURL: { id in files.audioURL(for: id) },
+            cover: { id, maxPixelSize in try await files.cover(for: id, maxPixelSize: maxPixelSize) },
+            add: { audio, cover, id in try await files.add(audio: audio, cover: cover, for: id) },
+            delete: { id in try await files.delete(id: id) }
+        )
+    }
+}
+
+private actor LiveBookFileDataSource {
     private let root = URL.applicationSupportDirectory.appending(path: "Books", directoryHint: .isDirectory)
 
     nonisolated func audioURL(for id: UUID) -> URL {

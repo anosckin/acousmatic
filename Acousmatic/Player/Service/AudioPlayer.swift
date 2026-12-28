@@ -1,27 +1,9 @@
 import AVFoundation
 import Foundation
 
-@MainActor
-protocol AudioPlayerProtocol: Sendable {
-    /// For one listener only.
-    nonisolated var events: AsyncStream<AudioPlayer.Event> { get }
-    var progress: (position: TimeInterval, isPlaying: Bool) { get }
-
-    /// Returns once the file is open and at that position.
-    func load(_ url: URL, at position: TimeInterval) async throws
-    func unload()
-    func play(speed: Double)
-    func pause()
-    func seek(to position: TimeInterval) async
-    /// Pauses there and reports `reachedStop`. `nil` plays on.
-    func setStop(at position: TimeInterval?)
-    func setSpeed(_ speed: Double)
-}
-
 /// Plays one file with AVPlayer and reports what happens to it. It makes no
 /// decisions: those are PlayerService's.
-@MainActor
-final class AudioPlayer: AudioPlayerProtocol {
+struct AudioPlayer: Sendable {
     enum Event: Sendable {
         /// Time passed, or playback started or stopped. The system can do that too.
         case changed
@@ -35,8 +17,42 @@ final class AudioPlayer: AudioPlayerProtocol {
         case outputLost
     }
 
-    nonisolated let events: AsyncStream<Event>
-    private nonisolated let continuation: AsyncStream<Event>.Continuation
+    /// For one listener only.
+    var events: @Sendable () -> AsyncStream<Event>
+    var progress: @MainActor @Sendable () -> (position: TimeInterval, isPlaying: Bool)
+
+    /// Returns once the file is open and at that position.
+    var load: @MainActor @Sendable (_ url: URL, _ position: TimeInterval) async throws -> Void
+    var unload: @MainActor @Sendable () -> Void
+    var play: @MainActor @Sendable (_ speed: Double) -> Void
+    var pause: @MainActor @Sendable () -> Void
+    var seek: @MainActor @Sendable (_ position: TimeInterval) async -> Void
+    /// Pauses there and reports `reachedStop`. `nil` plays on.
+    var setStop: @MainActor @Sendable (_ position: TimeInterval?) -> Void
+    var setSpeed: @MainActor @Sendable (_ speed: Double) -> Void
+}
+
+extension AudioPlayer {
+    static func live() -> Self {
+        let player = LiveAudioPlayer()
+        return Self(
+            events: { player.events },
+            progress: { player.progress },
+            load: { url, position in try await player.load(url, at: position) },
+            unload: { player.unload() },
+            play: { speed in player.play(speed: speed) },
+            pause: { player.pause() },
+            seek: { position in await player.seek(to: position) },
+            setStop: { position in player.setStop(at: position) },
+            setSpeed: { speed in player.setSpeed(speed) }
+        )
+    }
+}
+
+@MainActor
+private final class LiveAudioPlayer {
+    nonisolated let events: AsyncStream<AudioPlayer.Event>
+    private nonisolated let continuation: AsyncStream<AudioPlayer.Event>.Continuation
     private lazy var player = makePlayer()
     private var playingObservation: NSKeyValueObservation?
     private var stopObserver: Any?
@@ -139,7 +155,10 @@ final class AudioPlayer: AudioPlayerProtocol {
         return player
     }
 
-    private func observe(_ name: Notification.Name, as event: @escaping @Sendable (Notification) -> Event?) {
+    private func observe(
+        _ name: Notification.Name,
+        as event: @escaping @Sendable (Notification) -> AudioPlayer.Event?
+    ) {
         NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [continuation] notification in
             if let event = event(notification) {
                 continuation.yield(event)
@@ -148,7 +167,7 @@ final class AudioPlayer: AudioPlayerProtocol {
     }
 
     #if os(iOS)
-        private nonisolated static func interruptionEvent(_ notification: Notification) -> Event? {
+        private nonisolated static func interruptionEvent(_ notification: Notification) -> AudioPlayer.Event? {
             // Only the end matters. AVPlayer pauses itself when one begins.
             guard
                 let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
@@ -160,7 +179,7 @@ final class AudioPlayer: AudioPlayerProtocol {
             )
         }
 
-        private nonisolated static func routeEvent(_ notification: Notification) -> Event? {
+        private nonisolated static func routeEvent(_ notification: Notification) -> AudioPlayer.Event? {
             guard
                 let reason = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
                 AVAudioSession.RouteChangeReason(rawValue: reason) == .oldDeviceUnavailable

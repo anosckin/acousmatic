@@ -49,10 +49,10 @@ final class LibraryViewModel {
         message: "Acousmatic couldn't read your playback speed and book order. Close the app and open it again."
     )
 
-    private let repository: BookRepositoryProtocol
-    private let settingsRepository: SettingsRepositoryProtocol
-    private let importer: ImportServiceProtocol
-    private let player: PlayerServiceProtocol
+    private let repository: BookRepository
+    private let settingsRepository: SettingsRepository
+    private let importer: ImportService
+    private let player: PlayerService
     private var playback: PlayerState?
     private var settings = Settings.default
     private var booksWatcher: Task<Void, Never>?
@@ -60,10 +60,10 @@ final class LibraryViewModel {
     private var playerWatcher: Task<Void, Never>?
 
     init(
-        repository: BookRepositoryProtocol = BookRepository(),
-        settingsRepository: SettingsRepositoryProtocol = SettingsRepository(),
-        importer: ImportServiceProtocol = DependencyContainer.shared.importer,
-        player: PlayerServiceProtocol = DependencyContainer.shared.player
+        repository: BookRepository = .live(),
+        settingsRepository: SettingsRepository = .live(),
+        importer: ImportService = DependencyContainer.shared.importer,
+        player: PlayerService = DependencyContainer.shared.player
     ) {
         self.repository = repository
         self.settingsRepository = settingsRepository
@@ -128,7 +128,7 @@ final class LibraryViewModel {
         isImporting = true
         Task {
             do throws(ImportError) {
-                try await importer.importBook(from: url)
+                try await importer.importBook(url)
             } catch {
                 alertError = Self.message(for: error, fileName: url.lastPathComponent)
             }
@@ -139,7 +139,7 @@ final class LibraryViewModel {
     func setFinished(_ isFinished: Bool, _ book: Book) {
         Task {
             do {
-                try await repository.setFinished(isFinished, for: book.id)
+                try await repository.setFinished(isFinished, book.id)
             } catch {
                 alertError = UserFacingError(
                     title: "Couldn't Mark \(book.title) as \(isFinished ? "Finished" : "Unfinished")",
@@ -152,7 +152,7 @@ final class LibraryViewModel {
     func delete(_ book: Book) {
         Task {
             do {
-                try await repository.delete(id: book.id)
+                try await repository.delete(book.id)
             } catch {
                 alertError = UserFacingError(
                     title: "Couldn't Delete \(book.title)",

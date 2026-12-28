@@ -8,22 +8,29 @@ enum ImportError: Error {
     case notSaved
 }
 
-protocol ImportServiceProtocol: Actor {
+/// Turns an m4b file into a book in the library.
+struct ImportService: Sendable {
     /// Copies the file into the library. The original isn't touched.
-    func importBook(from source: URL) async throws(ImportError)
+    var importBook: @Sendable (_ source: URL) async throws(ImportError) -> Void
 }
 
-/// Turns an m4b file into a book in the library. The work happens on a
-/// temporary copy, so nothing is left behind when it fails halfway.
-actor ImportService: ImportServiceProtocol {
-    private let repository: BookRepositoryProtocol
-    private let reader: AudiobookReaderProtocol
+extension ImportService {
+    static func live(repository: BookRepository = .live(), reader: AudiobookReader = .live()) -> Self {
+        let service = LiveImportService(repository: repository, reader: reader)
+        return Self(
+            importBook: { source async throws(ImportError) in try await service.importBook(from: source) }
+        )
+    }
+}
+
+/// The work happens on a temporary copy, so nothing is left behind when it
+/// fails halfway.
+private actor LiveImportService {
+    private let repository: BookRepository
+    private let reader: AudiobookReader
     private let copyQueue = OperationQueue()
 
-    init(
-        repository: BookRepositoryProtocol = BookRepository(),
-        reader: AudiobookReaderProtocol = AudiobookReader()
-    ) {
+    init(repository: BookRepository, reader: AudiobookReader) {
         self.repository = repository
         self.reader = reader
     }
@@ -37,14 +44,14 @@ actor ImportService: ImportServiceProtocol {
         }
 
         try await copyFile(from: source, to: copy)
-        let file = try await reader.read(copy, named: source.deletingPathExtension().lastPathComponent)
+        let file = try await reader.read(copy, source.deletingPathExtension().lastPathComponent)
         do {
             // Two copies look the same but play separately, so the library says
             // one is playing while the other one's screen says it isn't.
             if try await repository.fetchAll().contains(where: file.book.isSameRecording) {
                 throw ImportError.alreadyInLibrary(title: file.book.title)
             }
-            try await repository.add(file.book, audio: copy, cover: file.cover)
+            try await repository.add(file.book, copy, file.cover)
         } catch let error as ImportError {
             throw error
         } catch {

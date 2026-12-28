@@ -1,19 +1,28 @@
 import AVFoundation
 import Foundation
 
-protocol AudiobookReaderProtocol: Sendable {
-    /// The name is used when the file doesn't carry a title.
-    func read(_ url: URL, named name: String) async throws(ImportError) -> AudiobookReader.File
-}
-
 /// Reads what an m4b file says about itself.
-struct AudiobookReader: AudiobookReaderProtocol {
+struct AudiobookReader: Sendable {
     struct File: Sendable {
         let book: Book
         let cover: Data?
     }
 
-    func read(_ url: URL, named name: String) async throws(ImportError) -> File {
+    /// The name is used when the file doesn't carry a title.
+    var read: @Sendable (_ url: URL, _ name: String) async throws(ImportError) -> File
+}
+
+extension AudiobookReader {
+    static func live() -> Self {
+        let reader = LiveAudiobookReader()
+        return Self(
+            read: { url, name async throws(ImportError) in try await reader.read(url, named: name) }
+        )
+    }
+}
+
+private struct LiveAudiobookReader {
+    func read(_ url: URL, named name: String) async throws(ImportError) -> AudiobookReader.File {
         let asset = AVURLAsset(url: url)
         do {
             if try await asset.load(.hasProtectedContent) { throw ImportError.copyProtected }
@@ -28,7 +37,7 @@ struct AudiobookReader: AudiobookReaderProtocol {
                 chapters: chapters(of: asset, at: url, duration: duration.seconds),
                 addedAt: .now
             )
-            return try await File(book: book, cover: cover(in: metadata))
+            return try await AudiobookReader.File(book: book, cover: cover(in: metadata))
         } catch let error as ImportError {
             throw error
         } catch {

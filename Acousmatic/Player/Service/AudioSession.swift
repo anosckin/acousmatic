@@ -1,17 +1,21 @@
 import AVFoundation
 
-protocol AudioSessionProtocol: Sendable {
+struct AudioSession: Sendable {
     /// Lets the book play with the screen locked and the ringer off.
-    func activate() throws
+    var activate: @Sendable () throws -> Void
 }
 
-struct AudioSession: AudioSessionProtocol {
-    /// The Mac has no audio sessions.
-    func activate() throws {
-        #if os(iOS)
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio)
-            try session.setActive(true)
-        #endif
+extension AudioSession {
+    /// Does nothing on the Mac, which has no audio sessions.
+    static func live() -> Self {
+        Self(
+            activate: {
+                #if os(iOS)
+                    let session = AVAudioSession.sharedInstance()
+                    try session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio)
+                    try session.setActive(true)
+                #endif
+            }
+        )
     }
 }

@@ -20,19 +20,8 @@ struct NowPlaying: Sendable {
     let isPlaying: Bool
 }
 
-@MainActor
-protocol NowPlayingCenterProtocol: Sendable {
-    /// For one listener only.
-    nonisolated var commands: AsyncStream<NowPlayingCenter.Command> { get }
-
-    func show(_ nowPlaying: NowPlaying)
-    func clear()
-    func setSkipInterval(_ seconds: Int)
-}
-
 /// The Lock Screen, Control Center, headphone buttons and media keys.
-@MainActor
-final class NowPlayingCenter: NowPlayingCenterProtocol {
+struct NowPlayingCenter: Sendable {
     enum Command: Sendable {
         case play
         case pause
@@ -42,8 +31,30 @@ final class NowPlayingCenter: NowPlayingCenterProtocol {
         case seek(TimeInterval)
     }
 
-    nonisolated let commands: AsyncStream<Command>
-    private nonisolated let continuation: AsyncStream<Command>.Continuation
+    /// For one listener only.
+    var commands: @Sendable () -> AsyncStream<Command>
+
+    var show: @MainActor @Sendable (_ nowPlaying: NowPlaying) -> Void
+    var clear: @MainActor @Sendable () -> Void
+    var setSkipInterval: @MainActor @Sendable (_ seconds: Int) -> Void
+}
+
+extension NowPlayingCenter {
+    static func live() -> Self {
+        let center = LiveNowPlayingCenter()
+        return Self(
+            commands: { center.commands },
+            show: { nowPlaying in center.show(nowPlaying) },
+            clear: { center.clear() },
+            setSkipInterval: { seconds in center.setSkipInterval(seconds) }
+        )
+    }
+}
+
+@MainActor
+private final class LiveNowPlayingCenter {
+    nonisolated let commands: AsyncStream<NowPlayingCenter.Command>
+    private nonisolated let continuation: AsyncStream<NowPlayingCenter.Command>.Continuation
     private var isListening = false
 
     nonisolated init() {
@@ -97,7 +108,7 @@ final class NowPlayingCenter: NowPlayingCenterProtocol {
 
     private func listen(
         to remote: MPRemoteCommand,
-        as command: @escaping @Sendable (MPRemoteCommandEvent) -> Command?
+        as command: @escaping @Sendable (MPRemoteCommandEvent) -> NowPlayingCenter.Command?
     ) {
         remote.addTarget { @Sendable [continuation] event in
             guard let command = command(event) else { return .commandFailed }

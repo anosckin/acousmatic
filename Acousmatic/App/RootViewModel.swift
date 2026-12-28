@@ -6,9 +6,9 @@ final class RootViewModel {
     let router = Router()
     var playbackError: UserFacingError?
 
-    private let player: PlayerServiceProtocol
+    private let player: PlayerService
 
-    init(player: PlayerServiceProtocol = DependencyContainer.shared.player) {
+    init(player: PlayerService = DependencyContainer.shared.player) {
         self.player = player
     }
 

@@ -1,46 +1,75 @@
 import CoreGraphics
 import Foundation
 
-protocol PlayerServiceProtocol: Actor {
-    /// Call once, when the app starts.
-    nonisolated func start()
-
-    /// `nil` when no book is open. Starts with the current state.
-    func stateStream() -> AsyncStream<PlayerState?>
-    /// Playback can be started from any screen or the Lock Screen, so its
-    /// failures come out in one place instead of being thrown.
-    func failureStream() -> AsyncStream<PlayerFailure>
-
-    /// Picks up where the book was left, or starts over if it was finished.
-    func play(_ bookId: UUID) async
-    func pause() async
-    /// Moves the place in a book. Works on a book that isn't open too, without
-    /// disturbing the one that is.
-    func seek(_ bookId: UUID, to position: TimeInterval) async
-    func skip(_ bookId: UUID, _ direction: SkipDirection) async
-    func skipChapter(_ bookId: UUID, _ direction: SkipDirection) async
-
-    /// `nil` when it's off. Starts with the current one.
-    func timerStream() -> AsyncStream<SleepTimer?>
-    /// Can be set before anything plays. It waits for that.
-    func setTimer(_ timer: SleepTimer?) async
-}
-
 /// Owns playback: which book is open, where it is, and storing that place so
 /// every book can be picked up again.
-///
+struct PlayerService: Sendable {
+    /// Call once, when the app starts.
+    var start: @Sendable () -> Void
+
+    /// `nil` when no book is open. Starts with the current state.
+    var stateStream: @Sendable () async -> AsyncStream<PlayerState?>
+    /// Playback can be started from any screen or the Lock Screen, so its
+    /// failures come out in one place instead of being thrown.
+    var failureStream: @Sendable () async -> AsyncStream<PlayerFailure>
+
+    /// Picks up where the book was left, or starts over if it was finished.
+    var play: @Sendable (_ bookId: UUID) async -> Void
+    var pause: @Sendable () async -> Void
+    /// Moves the place in a book. Works on a book that isn't open too, without
+    /// disturbing the one that is.
+    var seek: @Sendable (_ bookId: UUID, _ position: TimeInterval) async -> Void
+    var skip: @Sendable (_ bookId: UUID, _ direction: SkipDirection) async -> Void
+    var skipChapter: @Sendable (_ bookId: UUID, _ direction: SkipDirection) async -> Void
+
+    /// `nil` when it's off. Starts with the current one.
+    var timerStream: @Sendable () async -> AsyncStream<SleepTimer?>
+    /// Can be set before anything plays. It waits for that.
+    var setTimer: @Sendable (_ timer: SleepTimer?) async -> Void
+}
+
+extension PlayerService {
+    static func live(
+        bookRepository: BookRepository = .live(),
+        settingsRepository: SettingsRepository = .live(),
+        audio: AudioPlayer = .live(),
+        audioSession: AudioSession = .live(),
+        nowPlaying: NowPlayingCenter = .live()
+    ) -> Self {
+        let service = LivePlayerService(
+            bookRepository: bookRepository,
+            settingsRepository: settingsRepository,
+            audio: audio,
+            audioSession: audioSession,
+            nowPlaying: nowPlaying
+        )
+        return Self(
+            start: { service.start() },
+            stateStream: { await service.stateStream() },
+            failureStream: { await service.failureStream() },
+            play: { bookId in await service.play(bookId) },
+            pause: { await service.pause() },
+            seek: { bookId, position in await service.seek(bookId, to: position) },
+            skip: { bookId, direction in await service.skip(bookId, direction) },
+            skipChapter: { bookId, direction in await service.skipChapter(bookId, direction) },
+            timerStream: { await service.timerStream() },
+            setTimer: { timer in await service.setTimer(timer) }
+        )
+    }
+}
+
 /// Taps, Lock Screen buttons, phone calls and the clock all end up here, and
 /// most of them take a moment. `inOrder` handles them one at a time.
-actor PlayerService: PlayerServiceProtocol {
+private actor LivePlayerService {
     /// The most that is lost if the app is killed while playing.
     private static let secondsBetweenSaves: TimeInterval = 5
     private static let coverPixelSize = 800
 
-    private let bookRepository: BookRepositoryProtocol
-    private let settingsRepository: SettingsRepositoryProtocol
-    private let audio: AudioPlayerProtocol
-    private let audioSession: AudioSessionProtocol
-    private let nowPlaying: NowPlayingCenterProtocol
+    private let bookRepository: BookRepository
+    private let settingsRepository: SettingsRepository
+    private let audio: AudioPlayer
+    private let audioSession: AudioSession
+    private let nowPlaying: NowPlayingCenter
 
     private var book: Book?
     private var cover: CGImage?
@@ -61,11 +90,11 @@ actor PlayerService: PlayerServiceProtocol {
     private var deletionWatcher: Task<Void, Never>?
 
     init(
-        bookRepository: BookRepositoryProtocol = BookRepository(),
-        settingsRepository: SettingsRepositoryProtocol = SettingsRepository(),
-        audio: AudioPlayerProtocol = AudioPlayer(),
-        audioSession: AudioSessionProtocol = AudioSession(),
-        nowPlaying: NowPlayingCenterProtocol = NowPlayingCenter()
+        bookRepository: BookRepository,
+        settingsRepository: SettingsRepository,
+        audio: AudioPlayer,
+        audioSession: AudioSession,
+        nowPlaying: NowPlayingCenter
     ) {
         self.bookRepository = bookRepository
         self.settingsRepository = settingsRepository
@@ -128,13 +157,13 @@ actor PlayerService: PlayerServiceProtocol {
     // MARK: - Things to follow
 
     private func followAudio() async {
-        for await event in audio.events {
+        for await event in audio.events() {
             await inOrder { await self.handle(event) }
         }
     }
 
     private func followRemoteCommands() async {
-        for await command in nowPlaying.commands {
+        for await command in nowPlaying.commands() {
             await inOrder { await self.handle(command) }
         }
     }
@@ -153,7 +182,7 @@ actor PlayerService: PlayerServiceProtocol {
         deletionWatcher?.cancel()
         deletionWatcher = Task { [weak self, bookRepository] in
             do {
-                for try await _ in await bookRepository.bookStream(id: book.id) {}
+                for try await _ in await bookRepository.bookStream(book.id) {}
                 guard !Task.isCancelled else { return }
                 await self?.bookWasDeleted(book.id)
             } catch {
@@ -181,7 +210,7 @@ actor PlayerService: PlayerServiceProtocol {
             }
             try audioSession.activate()
             wantsToPlay = true
-            await audio.play(speed: settings.playbackSpeed)
+            await audio.play(settings.playbackSpeed)
             await refresh()
             // Even if nothing moved: this is what makes it the last book played.
             await savePlace()
@@ -201,17 +230,17 @@ actor PlayerService: PlayerServiceProtocol {
         await stopPlaying()
         await close(book?.id)
 
-        guard let opening = try await bookRepository.fetch(id: bookId) else { return }
+        guard let opening = try await bookRepository.fetch(bookId) else { return }
         book = opening
         do {
-            try await audio.load(bookRepository.audioURL(for: bookId), at: opening.position)
+            try await audio.load(bookRepository.audioURL(bookId), opening.position)
         } catch {
             failures.send(.cannotPlay(title: opening.title))
             await close(bookId)
             return
         }
         // The Lock Screen shows no picture, which doesn't need an error of its own.
-        cover = try? await bookRepository.cover(for: bookId, maxPixelSize: Self.coverPixelSize)
+        cover = try? await bookRepository.cover(bookId, Self.coverPixelSize)
         savedPosition = opening.position
         state = PlayerState(bookId: bookId, isPlaying: false, position: opening.position)
         await stopAtTimerEnd()
@@ -243,9 +272,9 @@ actor PlayerService: PlayerServiceProtocol {
         }
         var title: String?
         do {
-            guard let closed = try await bookRepository.fetch(id: bookId) else { return }
+            guard let closed = try await bookRepository.fetch(bookId) else { return }
             title = closed.title
-            try await bookRepository.savePosition(target(closed, closed.position), playedAt: nil, for: bookId)
+            try await bookRepository.savePosition(target(closed, closed.position), nil, bookId)
         } catch {
             failures.send(.placeNotSaved(title: title))
         }
@@ -254,7 +283,7 @@ actor PlayerService: PlayerServiceProtocol {
     private func moveOpenBook(to position: TimeInterval) async {
         guard let book else { return }
         let target = book.clamp(position)
-        await audio.seek(to: target)
+        await audio.seek(target)
         state?.position = target
         await stopAtTimerEnd()
         states.send(state)
@@ -313,7 +342,7 @@ actor PlayerService: PlayerServiceProtocol {
     /// Catches up with what the audio is really doing.
     private func refresh() async {
         guard let book, let old = state else { return }
-        let progress = await audio.progress
+        let progress = await audio.progress()
         guard progress.position.isFinite else { return }
         let new = PlayerState(
             bookId: book.id,
@@ -348,10 +377,10 @@ actor PlayerService: PlayerServiceProtocol {
     /// a second, which would let the next one start.
     private func stopAtTimerEnd() async {
         guard let book, let state, case let .chapters(count) = timer else {
-            await audio.setStop(at: nil)
+            await audio.setStop(nil)
             return
         }
-        await audio.setStop(at: book.end(ofChapters: count, from: state.position))
+        await audio.setStop(book.end(ofChapters: count, from: state.position))
     }
 
     private func advanceTimer(from old: PlayerState, to new: PlayerState) async {
@@ -396,7 +425,7 @@ actor PlayerService: PlayerServiceProtocol {
     private func savePlace() async {
         guard let book, let state else { return }
         do {
-            try await bookRepository.savePosition(state.position, playedAt: .now, for: book.id)
+            try await bookRepository.savePosition(state.position, .now, book.id)
             savedPosition = state.position
             hasReportedUnsavedPlace = false
         } catch {

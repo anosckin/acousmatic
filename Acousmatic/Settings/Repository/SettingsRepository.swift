@@ -1,37 +1,21 @@
 import Foundation
 
-protocol SettingsRepositoryProtocol: Sendable {
-    func get() async throws -> Settings
-    func setPlaybackSpeed(_ speed: Double) async throws
-    func setSkipInterval(_ seconds: Int) async throws
-    func setBookOrder(_ order: BookOrder) async throws
-    func settingsStream() async -> AsyncThrowingStream<Settings, Error>
+struct SettingsRepository: Sendable {
+    var get: @Sendable () async throws -> Settings
+    var setPlaybackSpeed: @Sendable (_ speed: Double) async throws -> Void
+    var setSkipInterval: @Sendable (_ seconds: Int) async throws -> Void
+    var setBookOrder: @Sendable (_ order: BookOrder) async throws -> Void
+    var settingsStream: @Sendable () async -> AsyncThrowingStream<Settings, Error>
 }
 
-struct SettingsRepository: SettingsRepositoryProtocol {
-    private let local: LocalDataSourceProtocol
-
-    init(local: LocalDataSourceProtocol = DataSourceContainer.shared.local) {
-        self.local = local
-    }
-
-    func get() async throws -> Settings {
-        try await local.getSingleton(Settings.self)
-    }
-
-    func setPlaybackSpeed(_ speed: Double) async throws {
-        try await local.updateSingleton(Settings.self) { $0.playbackSpeed = speed }
-    }
-
-    func setSkipInterval(_ seconds: Int) async throws {
-        try await local.updateSingleton(Settings.self) { $0.skipInterval = seconds }
-    }
-
-    func setBookOrder(_ order: BookOrder) async throws {
-        try await local.updateSingleton(Settings.self) { $0.bookOrder = order }
-    }
-
-    func settingsStream() async -> AsyncThrowingStream<Settings, Error> {
-        await local.observeSingleton(Settings.self)
+extension SettingsRepository {
+    static func live(local: LocalDataSource = DataSourceContainer.shared.local) -> Self {
+        Self(
+            get: { try await local.getSingleton(Settings.self) },
+            setPlaybackSpeed: { speed in try await local.updateSingleton(Settings.self) { $0.playbackSpeed = speed } },
+            setSkipInterval: { seconds in try await local.updateSingleton(Settings.self) { $0.skipInterval = seconds } },
+            setBookOrder: { order in try await local.updateSingleton(Settings.self) { $0.bookOrder = order } },
+            settingsStream: { local.observeSingleton(Settings.self) }
+        )
     }
 }
