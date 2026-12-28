@@ -13,8 +13,8 @@ struct AudiobookReader: Sendable {
 }
 
 extension AudiobookReader {
-    static func live() -> Self {
-        let reader = LiveAudiobookReader()
+    static func live(time: TimeClient = .live()) -> Self {
+        let reader = LiveAudiobookReader(time: time)
         return Self(
             read: { url, name async throws(ImportError) in try await reader.read(url, named: name) }
         )
@@ -22,6 +22,8 @@ extension AudiobookReader {
 }
 
 private struct LiveAudiobookReader {
+    let time: TimeClient
+
     func read(_ url: URL, named name: String) async throws(ImportError) -> AudiobookReader.File {
         let asset = AVURLAsset(url: url)
         do {
@@ -35,7 +37,7 @@ private struct LiveAudiobookReader {
                 author: text([.commonIdentifierArtist, .commonIdentifierAuthor], in: metadata),
                 duration: duration.seconds,
                 chapters: chapters(of: asset, at: url, duration: duration.seconds),
-                addedAt: .now
+                addedAt: time.now()
             )
             return try await AudiobookReader.File(book: book, cover: cover(in: metadata))
         } catch let error as ImportError {

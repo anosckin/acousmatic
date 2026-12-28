@@ -34,14 +34,16 @@ extension PlayerService {
         settingsRepository: SettingsRepository = .live(),
         audio: AudioPlayer = .live(),
         audioSession: AudioSession = .live(),
-        nowPlaying: NowPlayingCenter = .live()
+        nowPlaying: NowPlayingCenter = .live(),
+        time: TimeClient = .live()
     ) -> Self {
         let service = LivePlayerService(
             bookRepository: bookRepository,
             settingsRepository: settingsRepository,
             audio: audio,
             audioSession: audioSession,
-            nowPlaying: nowPlaying
+            nowPlaying: nowPlaying,
+            time: time
         )
         return Self(
             start: { service.start() },
@@ -70,6 +72,7 @@ private actor LivePlayerService {
     private let audio: AudioPlayer
     private let audioSession: AudioSession
     private let nowPlaying: NowPlayingCenter
+    private let time: TimeClient
 
     private var book: Book?
     private var cover: CGImage?
@@ -94,13 +97,15 @@ private actor LivePlayerService {
         settingsRepository: SettingsRepository,
         audio: AudioPlayer,
         audioSession: AudioSession,
-        nowPlaying: NowPlayingCenter
+        nowPlaying: NowPlayingCenter,
+        time: TimeClient
     ) {
         self.bookRepository = bookRepository
         self.settingsRepository = settingsRepository
         self.audio = audio
         self.audioSession = audioSession
         self.nowPlaying = nowPlaying
+        self.time = time
     }
 
     nonisolated func start() {
@@ -368,7 +373,7 @@ private actor LivePlayerService {
 
     private func changeTimer(to new: SleepTimer?) async {
         timer = new
-        lastCountdown = state?.isPlaying == true ? .now : nil
+        lastCountdown = state?.isPlaying == true ? time.instant() : nil
         timers.send(new)
         await stopAtTimerEnd()
     }
@@ -392,7 +397,7 @@ private actor LivePlayerService {
                 lastCountdown = nil
                 return
             }
-            let now = ContinuousClock.now
+            let now = time.instant()
             let passed = lastCountdown.map { $0.duration(to: now) / .seconds(1) } ?? 0
             lastCountdown = now
             guard left > passed else {
@@ -425,7 +430,7 @@ private actor LivePlayerService {
     private func savePlace() async {
         guard let book, let state else { return }
         do {
-            try await bookRepository.savePosition(state.position, .now, book.id)
+            try await bookRepository.savePosition(state.position, time.now(), book.id)
             savedPosition = state.position
             hasReportedUnsavedPlace = false
         } catch {

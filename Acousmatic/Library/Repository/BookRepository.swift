@@ -20,7 +20,8 @@ struct BookRepository: Sendable {
 extension BookRepository {
     static func live(
         local: LocalDataSource = DataSourceContainer.shared.local,
-        files: BookFileDataSource = DataSourceContainer.shared.files
+        files: BookFileDataSource = DataSourceContainer.shared.files,
+        time: TimeClient = .live()
     ) -> Self {
         Self(
             fetchAll: { try await local.fetchAll(Book.self, sortedBy: .title, ascending: true) },
@@ -45,7 +46,7 @@ extension BookRepository {
                 }
             },
             setFinished: { isFinished, id in
-                try await local.update(Book.self, id: id) { $0.finishedAt = isFinished ? .now : nil }
+                try await local.update(Book.self, id: id) { $0.finishedAt = isFinished ? time.now() : nil }
             },
             delete: { id in
                 try await local.delete(Book.self, id: id)
