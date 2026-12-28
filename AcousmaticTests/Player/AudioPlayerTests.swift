@@ -22,6 +22,15 @@ struct AudioPlayerTests {
         return file
     }
 
+    /// The first event that isn't about time passing.
+    private func nextEvent() async -> AudioPlayer.Event? {
+        for await event in player.events() {
+            if case .changed = event { continue }
+            return event
+        }
+        return nil
+    }
+
     // MARK: - Files
 
     /// A book that started at 0 instead would lose its place at the next save.
@@ -84,30 +93,27 @@ struct AudioPlayerTests {
 
     // MARK: - What the system says
 
-    /// The first event that isn't about time passing.
-    private func nextEvent() async -> AudioPlayer.Event? {
-        for await event in player.events() {
-            if case .changed = event { continue }
-            return event
-        }
-        return nil
-    }
-
     private func post(_ name: Notification.Name, _ info: [String: UInt] = [:]) {
         NotificationCenter.default.post(name: name, object: nil, userInfo: info)
     }
 
+    /// What it makes of those. Another one always follows, so a missing event is
+    /// noticed at once.
+    private func event(after post: () -> Void) async -> AudioPlayer.Event? {
+        post()
+        self.post(AVPlayerItem.failedToPlayToEndTimeNotification)
+        return await nextEvent()
+    }
+
     @Test func aFileThatPlayedToItsEndReachedTheEnd() async {
-        post(AVPlayerItem.didPlayToEndTimeNotification)
-        guard case .reachedEnd = await nextEvent() else {
+        guard case .reachedEnd = await event(after: { post(AVPlayerItem.didPlayToEndTimeNotification) }) else {
             Issue.record("Expected the end")
             return
         }
     }
 
     @Test func aFileThatStopsHalfwayFailed() async {
-        post(AVPlayerItem.failedToPlayToEndTimeNotification)
-        guard case .failed = await nextEvent() else {
+        guard case .failed = await event(after: {}) else {
             Issue.record("Expected a failure")
             return
         }
@@ -121,10 +127,13 @@ struct AudioPlayerTests {
             post(AVAudioSession.interruptionNotification, info)
         }
 
+        private func postRouteChange(_ reason: AVAudioSession.RouteChangeReason) {
+            post(AVAudioSession.routeChangeNotification, [AVAudioSessionRouteChangeReasonKey: reason.rawValue])
+        }
+
         @Test(arguments: [(.shouldResume, true), ([], false), (nil, false)] as [(AVAudioSession.InterruptionOptions?, Bool)])
         func aCallThatEndsSaysWhetherToPlayOn(options: AVAudioSession.InterruptionOptions?, resumes: Bool) async {
-            postInterruption(.ended, options: options)
-            guard case .interruptionEnded(resumes) = await nextEvent() else {
+            guard case .interruptionEnded(resumes) = await event(after: { postInterruption(.ended, options: options) }) else {
                 Issue.record("Expected the end of an interruption")
                 return
             }
@@ -132,20 +141,18 @@ struct AudioPlayerTests {
 
         /// AVPlayer already pauses by itself then.
         @Test func aCallThatStartsIsNotReported() async {
-            postInterruption(.began, options: nil)
-            post(AVAudioSession.interruptionNotification)
-            postInterruption(.ended, options: .shouldResume)
-            guard case .interruptionEnded(true) = await nextEvent() else {
-                Issue.record("Expected only the end of the interruption")
+            let event = await event(after: {
+                postInterruption(.began, options: nil)
+                post(AVAudioSession.interruptionNotification)
+            })
+            guard case .failed = event else {
+                Issue.record("Expected only what was posted last")
                 return
             }
         }
 
         @Test func unpluggedHeadphonesAreALostOutput() async {
-            post(AVAudioSession.routeChangeNotification, [
-                AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue,
-            ])
-            guard case .outputLost = await nextEvent() else {
+            guard case .outputLost = await event(after: { postRouteChange(.oldDeviceUnavailable) }) else {
                 Issue.record("Expected a lost output")
                 return
             }
@@ -157,10 +164,11 @@ struct AudioPlayerTests {
             .routeConfigurationChange, .unknown,
         ])
         func otherOutputChangesAreNotReported(reason: AVAudioSession.RouteChangeReason) async {
-            post(AVAudioSession.routeChangeNotification, [AVAudioSessionRouteChangeReasonKey: reason.rawValue])
-            post(AVAudioSession.routeChangeNotification)
-            post(AVPlayerItem.didPlayToEndTimeNotification)
-            guard case .reachedEnd = await nextEvent() else {
+            let event = await event(after: {
+                postRouteChange(reason)
+                post(AVAudioSession.routeChangeNotification)
+            })
+            guard case .failed = event else {
                 Issue.record("Expected only what was posted last")
                 return
             }
