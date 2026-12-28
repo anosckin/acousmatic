@@ -2,16 +2,87 @@
 import AVFoundation
 import Testing
 
-/// What the real audio player makes of the system's notifications. They reach
+/// The real audio player, with files of silence. The system's notifications reach
 /// every player in the process, so these run one at a time.
 @MainActor @Suite(.serialized, .timeLimit(.minutes(1)))
-struct AudioPlayerEventTests {
+struct AudioPlayerTests {
     private let player = AudioPlayer.live()
+    private let folder: TemporaryFolder
 
-    init() {
+    init() throws {
+        folder = try TemporaryFolder()
         // It only starts to listen once it's used.
         _ = player.progress()
     }
+
+    /// Ten seconds long.
+    private func makeBook() async throws -> URL {
+        let file = folder.url.appending(path: "silence.m4b")
+        try await SilentBook().write(to: file)
+        return file
+    }
+
+    // MARK: - Files
+
+    /// A book that started at 0 instead would lose its place at the next save.
+    @Test(arguments: [0, 7.25] as [TimeInterval])
+    func aFileIsAtItsPlaceOnceItIsOpen(position: TimeInterval) async throws {
+        try await player.load(makeBook(), position)
+        #expect(abs(player.progress().position - position) < 0.001)
+        #expect(!player.progress().isPlaying)
+    }
+
+    @Test func seekingIsExact() async throws {
+        try await player.load(makeBook(), 0)
+        await player.seek(3.456)
+        #expect(abs(player.progress().position - 3.456) < 0.001)
+    }
+
+    @Test func aFileThatCannotBeOpenedIsAnError() async throws {
+        await #expect(throws: (any Error).self) {
+            try await player.load(folder.url.appending(path: "gone.m4b"), 0)
+        }
+        let damaged = try folder.write(Data(repeating: 255, count: 5000), to: "damaged.m4b")
+        await #expect(throws: (any Error).self) { try await player.load(damaged, 0) }
+        // The next one still opens.
+        try await player.load(makeBook(), 5)
+        #expect(abs(player.progress().position - 5) < 0.001)
+    }
+
+    @Test func aNewSpeedDoesNotStartAPausedFile() async throws {
+        try await player.load(makeBook(), 5)
+        player.setSpeed(2)
+        #expect(!player.progress().isPlaying)
+    }
+
+    @Test func stopsWhereItWasTold() async throws {
+        try await player.load(makeBook(), 5)
+        player.setStop(5.2)
+        player.play(1)
+        #expect(player.progress().isPlaying)
+        guard case .reachedStop = await nextEvent() else {
+            Issue.record("Expected the stop")
+            return
+        }
+        #expect(!player.progress().isPlaying)
+        // A busy Mac can be late, but it doesn't play on to the end.
+        #expect((5.19 ..< 7).contains(player.progress().position))
+    }
+
+    /// With AVPlayer's own way to stop early, it wouldn't.
+    @Test func reachesTheEndAfterAStopWasTakenBack() async throws {
+        try await player.load(makeBook(), 9.7)
+        player.setStop(9.9)
+        player.play(1)
+        player.setStop(nil)
+        guard case .reachedEnd = await nextEvent() else {
+            Issue.record("Expected the end")
+            return
+        }
+        #expect(player.progress().position > 9.9)
+    }
+
+    // MARK: - What the system says
 
     /// The first event that isn't about time passing.
     private func nextEvent() async -> AudioPlayer.Event? {
