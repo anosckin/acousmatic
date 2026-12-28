@@ -82,6 +82,15 @@ struct AudiobookReaderTests {
         #expect(try await chapters(silence) == ["1 Intro 0-4", "2 Déjà vu 4-7", "3 Fin 7-10"])
     }
 
+    /// Like most downloads, so they can play while they come in.
+    @Test func aFileCanStartWithItsDetails() async throws {
+        let silence = SilentBook(
+            title: "Dracula", appleChapters: [(0, "Intro"), (4, "Fin")], startsWithDetails: true
+        )
+        #expect(try await read(silence).book.title == "Dracula")
+        #expect(try await chapters(silence) == ["1 Intro 0-4", "2 Fin 4-10"])
+    }
+
     @Test func aFileWithBothKindsHasItsChaptersOnce() async throws {
         let silence = SilentBook(appleChapters: [(0, "Intro"), (4, "Fin")], neroChapters: [(0, "Intro"), (4, "Fin")])
         #expect(try await chapters(silence) == ["1 Intro 0-4", "2 Fin 4-10"])
