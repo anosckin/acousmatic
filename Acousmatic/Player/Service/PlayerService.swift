@@ -256,6 +256,8 @@ private actor LivePlayerService {
         guard let bookId, book?.id == bookId else { return }
         deletionWatcher?.cancel()
         wantsToPlay = false
+        // The timer waits for the next book.
+        lastCountdown = nil
         book = nil
         cover = nil
         state = nil
