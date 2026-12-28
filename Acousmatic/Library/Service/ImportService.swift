@@ -44,7 +44,7 @@ private actor LiveImportService {
         }
 
         try await copyFile(from: source, to: copy)
-        let file = try await reader.read(copy, source.deletingPathExtension().lastPathComponent)
+        let file = try await reader.read(copy, source.bookName)
         do {
             // Two copies look the same but play separately, so the library says
             // one is playing while the other one's screen says it isn't.
@@ -79,6 +79,14 @@ private actor LiveImportService {
         if case let .failure(error) = result {
             throw error.isOutOfSpace ? .notEnoughSpace : .unreadable
         }
+    }
+}
+
+private extension URL {
+    /// The file's name without .m4b, or .m4b.mp4 as some downloads end up.
+    var bookName: String {
+        let name = deletingPathExtension()
+        return (name.pathExtension.lowercased() == "m4b" ? name.deletingPathExtension() : name).lastPathComponent
     }
 }
 
