@@ -1,14 +1,18 @@
 import AVFoundation
 import Foundation
 
+protocol AudiobookReaderProtocol: Sendable {
+    /// The name is used when the file doesn't carry a title.
+    func read(_ url: URL, named name: String) async throws(ImportError) -> AudiobookReader.File
+}
+
 /// Reads what an m4b file says about itself.
-struct AudiobookReader: Sendable {
+struct AudiobookReader: AudiobookReaderProtocol {
     struct File: Sendable {
         let book: Book
         let cover: Data?
     }
 
-    /// The name is used when the file doesn't carry a title.
     func read(_ url: URL, named name: String) async throws(ImportError) -> File {
         let asset = AVURLAsset(url: url)
         do {

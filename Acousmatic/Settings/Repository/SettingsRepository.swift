@@ -11,8 +11,8 @@ protocol SettingsRepositoryProtocol: Sendable {
 struct SettingsRepository: SettingsRepositoryProtocol {
     private let local: LocalDataSourceProtocol
 
-    init() {
-        local = DataSourceContainer.shared.local
+    init(local: LocalDataSourceProtocol = DataSourceContainer.shared.local) {
+        self.local = local
     }
 
     func get() async throws -> Settings {

@@ -17,11 +17,15 @@ protocol ImportServiceProtocol: Actor {
 /// temporary copy, so nothing is left behind when it fails halfway.
 actor ImportService: ImportServiceProtocol {
     private let repository: BookRepositoryProtocol
-    private let reader = AudiobookReader()
+    private let reader: AudiobookReaderProtocol
     private let copyQueue = OperationQueue()
 
-    init(repository: BookRepositoryProtocol = BookRepository()) {
+    init(
+        repository: BookRepositoryProtocol = BookRepository(),
+        reader: AudiobookReaderProtocol = AudiobookReader()
+    ) {
         self.repository = repository
+        self.reader = reader
     }
 
     func importBook(from source: URL) async throws(ImportError) {

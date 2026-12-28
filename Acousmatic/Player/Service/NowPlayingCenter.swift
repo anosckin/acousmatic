@@ -20,9 +20,19 @@ struct NowPlaying: Sendable {
     let isPlaying: Bool
 }
 
+@MainActor
+protocol NowPlayingCenterProtocol: Sendable {
+    /// For one listener only.
+    nonisolated var commands: AsyncStream<NowPlayingCenter.Command> { get }
+
+    func show(_ nowPlaying: NowPlaying)
+    func clear()
+    func setSkipInterval(_ seconds: Int)
+}
+
 /// The Lock Screen, Control Center, headphone buttons and media keys.
 @MainActor
-final class NowPlayingCenter {
+final class NowPlayingCenter: NowPlayingCenterProtocol {
     enum Command: Sendable {
         case play
         case pause

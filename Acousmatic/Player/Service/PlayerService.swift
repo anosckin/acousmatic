@@ -1,4 +1,3 @@
-import AVFoundation
 import CoreGraphics
 import Foundation
 
@@ -39,8 +38,9 @@ actor PlayerService: PlayerServiceProtocol {
 
     private let bookRepository: BookRepositoryProtocol
     private let settingsRepository: SettingsRepositoryProtocol
-    private let audio = AudioPlayer()
-    private let nowPlaying = NowPlayingCenter()
+    private let audio: AudioPlayerProtocol
+    private let audioSession: AudioSessionProtocol
+    private let nowPlaying: NowPlayingCenterProtocol
 
     private var book: Book?
     private var cover: CGImage?
@@ -62,10 +62,16 @@ actor PlayerService: PlayerServiceProtocol {
 
     init(
         bookRepository: BookRepositoryProtocol = BookRepository(),
-        settingsRepository: SettingsRepositoryProtocol = SettingsRepository()
+        settingsRepository: SettingsRepositoryProtocol = SettingsRepository(),
+        audio: AudioPlayerProtocol = AudioPlayer(),
+        audioSession: AudioSessionProtocol = AudioSession(),
+        nowPlaying: NowPlayingCenterProtocol = NowPlayingCenter()
     ) {
         self.bookRepository = bookRepository
         self.settingsRepository = settingsRepository
+        self.audio = audio
+        self.audioSession = audioSession
+        self.nowPlaying = nowPlaying
     }
 
     nonisolated func start() {
@@ -173,7 +179,7 @@ actor PlayerService: PlayerServiceProtocol {
             if book.isEnd(state.position) {
                 await moveOpenBook(to: 0)
             }
-            try activateAudioSession()
+            try audioSession.activate()
             wantsToPlay = true
             await audio.play(speed: settings.playbackSpeed)
             await refresh()
@@ -414,16 +420,6 @@ actor PlayerService: PlayerServiceProtocol {
             speed: settings.playbackSpeed,
             isPlaying: state.isPlaying
         ))
-    }
-
-    /// Lets the book play with the screen locked and the ringer off. The Mac
-    /// has no audio sessions.
-    private func activateAudioSession() throws {
-        #if os(iOS)
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio)
-            try session.setActive(true)
-        #endif
     }
 
     private func inOrder(_ step: @escaping @Sendable () async -> Void) async {

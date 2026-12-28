@@ -1,10 +1,27 @@
 import AVFoundation
 import Foundation
 
+@MainActor
+protocol AudioPlayerProtocol: Sendable {
+    /// For one listener only.
+    nonisolated var events: AsyncStream<AudioPlayer.Event> { get }
+    var progress: (position: TimeInterval, isPlaying: Bool) { get }
+
+    /// Returns once the file is open and at that position.
+    func load(_ url: URL, at position: TimeInterval) async throws
+    func unload()
+    func play(speed: Double)
+    func pause()
+    func seek(to position: TimeInterval) async
+    /// Pauses there and reports `reachedStop`. `nil` plays on.
+    func setStop(at position: TimeInterval?)
+    func setSpeed(_ speed: Double)
+}
+
 /// Plays one file with AVPlayer and reports what happens to it. It makes no
 /// decisions: those are PlayerService's.
 @MainActor
-final class AudioPlayer {
+final class AudioPlayer: AudioPlayerProtocol {
     enum Event: Sendable {
         /// Time passed, or playback started or stopped. The system can do that too.
         case changed
@@ -59,8 +76,6 @@ final class AudioPlayer {
         await player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
     }
 
-    /// Pauses there and reports `reachedStop`. `nil` plays on.
-    ///
     /// The item's own `forwardPlaybackEndTime` looks made for this, but once it's
     /// cleared while playing, the book never stops at the end of the file.
     func setStop(at position: TimeInterval?) {

@@ -21,9 +21,12 @@ struct BookRepository: BookRepositoryProtocol {
     private let local: LocalDataSourceProtocol
     private let files: BookFileDataSourceProtocol
 
-    init() {
-        local = DataSourceContainer.shared.local
-        files = DataSourceContainer.shared.files
+    init(
+        local: LocalDataSourceProtocol = DataSourceContainer.shared.local,
+        files: BookFileDataSourceProtocol = DataSourceContainer.shared.files
+    ) {
+        self.local = local
+        self.files = files
     }
 
     func fetchAll() async throws -> [Book] {
