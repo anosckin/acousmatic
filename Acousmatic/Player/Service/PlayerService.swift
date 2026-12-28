@@ -272,7 +272,7 @@ private actor LivePlayerService {
     private func move(_ bookId: UUID, to target: @Sendable (Book, TimeInterval) -> TimeInterval) async {
         if let book, book.id == bookId, let state {
             await moveOpenBook(to: target(book, state.position))
-            await savePlace()
+            await savePlace(wasPlayed: state.isPlaying)
             return
         }
         var title: String?
@@ -427,10 +427,11 @@ private actor LivePlayerService {
         await savePlace()
     }
 
-    private func savePlace() async {
+    /// Moving a paused book isn't playing it, so that leaves the last time alone.
+    private func savePlace(wasPlayed: Bool = true) async {
         guard let book, let state else { return }
         do {
-            try await bookRepository.savePosition(state.position, time.now(), book.id)
+            try await bookRepository.savePosition(state.position, wasPlayed ? time.now() : nil, book.id)
             savedPosition = state.position
             hasReportedUnsavedPlace = false
         } catch {
